@@ -1,0 +1,16 @@
+SpendKit — repo file manifest (bytes)
+Generated 2026-12-09
+
+index.html               51373 bytes
+README.md                3824 bytes
+qa-test.js               13095 bytes
+split-publish.py         1022 bytes
+favicon.svg              387 bytes
+404.html                 1029 bytes
+robots.txt               84 bytes
+.nojekyll                0 bytes
+LICENSE                  1069 bytes
+spendkit-hero.webp       545922 bytes
+spendkit-flatlay.webp    509440 bytes
+
+pubchunks/: 17 parts, 51373 bytes total (rejoin byte-identical to index.html)
