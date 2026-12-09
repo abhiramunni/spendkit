@@ -63,6 +63,65 @@ a{color:var(--bronze)}
 .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
 /* ---------- header ---------- */
 header.top{position:sticky;top:0;z-index:60;background:rgba(246,239,226,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+}
+function renderLedgerList(){
+  var list=$("ledgerList");
+  var exps = monthExpenses().slice().sort(function(a,b){ return b.date.localeCompare(a.date); });
+  if(filterDay){ exps = exps.filter(function(e){ return e.date===filterDay; }); }
+  var fb=$("filterBar");
+  if(filterDay){
+    var dt=keyToDate(filterDay);
+    $("filterText").textContent="Showing "+dayName(dt)+" "+dt.getDate()+" "+monthName(dt.getMonth())+" — "+fmt(dayTotal(filterDay))+" across "+dayCount(filterDay)+" spends.";
+    fb.classList.add("show");
+  } else fb.classList.remove("show");
+  $("ledgerCount").textContent = exps.length+" spends · "+fmt(exps.reduce(function(a,e){return a+e.amt;},0))+" shown";
+  if(exps.length===0){
+    list.innerHTML='<div class="empty"><b>Nothing here yet.</b><br>Add your first spend above — even a ₹20 chai counts.</div>';
+    return;
+  }
+  var groups={}, order=[];
+  exps.forEach(function(e){ if(!groups[e.date]){ groups[e.date]=[]; order.push(e.date); } groups[e.date].push(e); });
+  var html="";
+  order.forEach(function(k){
+    var dt=keyToDate(k);
+    var tot=groups[k].reduce(function(a,e){return a+e.amt;},0);
+    html+='<div class="day-group"><h3>'+dayName(dt)+' '+dt.getDate()+' '+monthName(dt.getMonth())+'<span>'+fmt(tot)+'</span></h3>';
+    groups[k].forEach(function(e){
+      var c=catById(e.cat);
+      html+='<div class="exp-row"><span class="cat-ic" style="background:'+c.color+'">'+c.icon+'</span>'
+        +'<div class="exp-mid"><b>'+esc(e.note||c.label)+'</b><span>'+esc(c.label)+(e.sample?" · sample":"")+'</span></div>'
+        +'<span class="exp-amt">'+fmt(e.amt)+'</span>'
+        +'<button class="del" type="button" data-del="'+e.id+'" aria-label="Delete this spend">×</button></div>';
+    });
+    html+='</div>';
+  });
+  list.innerHTML=html;
+  var dels=list.querySelectorAll("[data-del]");
+  for(var i=0;i<dels.length;i++){
+    dels[i].onclick=function(){
+      var id=this.getAttribute("data-del");
+      state.expenses=state.expenses.filter(function(e){ return e.id!==id; });
+      save(); renderAll(); toast("Spend deleted.");
+    };
+  }
+}
+function renderCats(){
+  var box=$("catList"); var html="";
+  CATS.forEach(function(c){
+    var s=catSpent(c.id), g=c.budget;
+    var pct = g>0 ? Math.round(s/g*100) : 0;
+    var over = s>g;
+    html+='<div class="cat-row"><div class="top"><span class="cat-ic" style="background:'+c.color+'">'+c.icon+'</span><b>'+esc(c.label)+'</b><span class="amt">'+fmt(s)+'</span></div>'
+      +'<div class="cat-bar"><i class="'+(over?"over":"")+'" style="width:'+Math.min(100,pct)+'%"> </i></div>'
+      +'<div class="sub"><span>'+(over? "Over guide by "+fmt(s-g) : fmt(Math.max(0,g-s))+" left of "+fmt(g)+" guide")+'</span><span>'+pct+'% of guide</span></div></div>';
+  });
+  box.innerHTML=html;
+}
+function renderCalendar(){
+  var box=$("calendar"); var n=new Date();
+  var y=n.getFullYear(), m=n.getMonth(), dim=daysInMonth(), first=new Date(y,m,1).getDay();
+  var html="";
+  ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(function(w){ html+='<div class="wd">'+w+'</div>'; });
   return n;
 }
 function noSpendDays(){
