@@ -64,6 +64,8 @@ calendar filtering, category percentages, insight figures (projection,
 gap, trim-per-day), fixed-cost toggles, copy summary, remove-samples and
 erase-all flows, zero uncaught JS errors. `node --check` clean on the
 extracted script.
+QA re-verified live after publish: 78/78 jsdom assertions pass; live file byte-identical to local index.html.
+
 
 ## Files
 
