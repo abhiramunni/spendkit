@@ -63,6 +63,55 @@ a{color:var(--bronze)}
 .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
 /* ---------- header ---------- */
 header.top{position:sticky;top:0;z-index:60;background:rgba(246,239,226,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+      {id:"f2", label:"Mobile recharge", amt:299, due:"3rd of the month", paid:true, sample:true},
+      {id:"f3", label:"Internet", amt:499, due:"5th of the month", paid:true, sample:true},
+      {id:"f4", label:"Music app", amt:119, due:"9th of the month", paid:false, sample:true}
+    ]};
+  var raw = [
+    [8,"groceries","Vegetables — KR Market",420],[8,"food","Lunch thali",120],[8,"travel","Bus to BTM",40],
+    [7,"food","Chai + bun",60],[7,"fun","Movie ticket",199],[7,"travel","Auto to MG Road",80],
+    [6,"groceries","Weekly vegetables",350],[6,"food","Biryani with friends",150],[6,"travel","Bus",40],
+    [5,"bills","Electricity bill",499],[5,"food","Dosa + filter coffee",90],
+    [4,"shopping","T-shirt",799],[4,"food","Dinner with friends",180],
+    [3,"travel","Bus + metro",120],[3,"food","Sunday lunch out",200],[3,"groceries","Fruits + milk",260],
+    [2,"food","Chai + snacks",75],[2,"fun","Board-games cafe",149],
+    [1,"groceries","Rice + dal",310],[1,"travel","Metro",60],[1,"food","Lunch",130],
+    [0,"food","Morning chai",45],[0,"travel","Metro to interview",30]
+  ];
+  for(var i=0;i<raw.length;i++){
+    s.expenses.push({id:"e"+(i+1), date:dateKey(daysAgo(raw[i][0])), cat:raw[i][1], note:raw[i][2], amt:raw[i][3], sample:true});
+  }
+  return s;
+}
+var state;
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){ var p = JSON.parse(raw); if(p && Array.isArray(p.expenses) && Array.isArray(p.fixed) && typeof p.budget==="number") { state=p; return; } }
+  }catch(e){}
+  state = seedState();
+  save();
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+load(); /* state must exist before the intro/coach code below runs */
+
+/* ---------- computed totals ---------- */
+function monthOf(k){ return k.slice(0,7); }
+function thisMonthKey(){ var n=new Date(); return n.getFullYear()+"-"+pad2(n.getMonth()+1); }
+function monthExpenses(){ var mk=thisMonthKey(); return state.expenses.filter(function(e){ return monthOf(e.date)===mk; }); }
+function varSpent(){ return monthExpenses().reduce(function(a,e){ return a+e.amt; },0); }
+function fixedPaid(){ return state.fixed.reduce(function(a,f){ return a+(f.paid?f.amt:0); },0); }
+function fixedTotal(){ return state.fixed.reduce(function(a,f){ return a+f.amt; },0); }
+function monthSpent(){ return varSpent()+fixedPaid(); }
+function daysInMonth(){ var n=new Date(); return new Date(n.getFullYear(), n.getMonth()+1, 0).getDate(); }
+function dayOfMonth(){ return new Date().getDate(); }
+function daysLeft(){ return daysInMonth()-dayOfMonth()+1; }
+function catSpent(id){ return monthExpenses().filter(function(e){ return e.cat===id; }).reduce(function(a,e){ return a+e.amt; },0); }
+function dayTotal(k){ return state.expenses.filter(function(e){ return e.date===k; }).reduce(function(a,e){ return a+e.amt; },0); }
+function dayCount(k){ return state.expenses.filter(function(e){ return e.date===k; }).length; }
+function streak(){
+  var n=0, d=new Date();
+  while(true){ var k=dateKey(d); if(dayCount(k)>0){ n++; d.setDate(d.getDate()-1); } else break; }
   {id:"other",     label:"Other",     budget:1000, color:"#8a7a5a", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>'}
 ];
 var GUIDES = [
