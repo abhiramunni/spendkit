@@ -63,6 +63,51 @@ a{color:var(--bronze)}
 .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
 /* ---------- header ---------- */
 header.top{position:sticky;top:0;z-index:60;background:rgba(246,239,226,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  state=seedState(); state.seenIntro=true; state.coachDone=true; save();
+  $("eraseBtn").textContent="Erase everything"; $("eraseMsg").textContent="Erased. Fresh sample month loaded — remove the samples whenever you like.";
+  renderAll(); toast("Everything erased. Fresh start loaded.");
+});
+
+/* ---------- intro + coach ---------- */
+function hideIntro(){ var i=$("intro"); if(i) i.classList.add("hide"); }
+(function intro(){
+  var quick = state.seenIntro;
+  var dur = quick ? 1000 : 3600;
+  setTimeout(function(){ hideIntro(); state.seenIntro=true; save(); maybeCoach(); }, dur);
+  $("introSkip").addEventListener("click", function(){ hideIntro(); state.seenIntro=true; save(); maybeCoach(); });
+})();
+var COACH=[
+  {t:"Log a spend in 5 seconds", x:"Type the amount, tap a category, add a word or two — done. No accounts, no bank link, nothing leaves your phone."},
+  {t:"Watch the month, not just today", x:"The ring shows how much of your budget is gone. The calendar shows which days were expensive. Patterns beat willpower."},
+  {t:"Fixed costs count too", x:"Rent and recharges are already spoken for. Flip them to paid as they go out, and the app keeps your real total honest."}
+];
+var coachStep=0;
+function maybeCoach(){
+  if(state.coachDone) return;
+  coachStep=0; showCoachStep();
+  $("coach").classList.add("show");
+}
+function showCoachStep(){
+  var dots=document.querySelectorAll(".coach-dots i");
+  for(var i=0;i<dots.length;i++) dots[i].classList.toggle("on", i===coachStep);
+  $("coachTitle").textContent=COACH[coachStep].t;
+  $("coachText").textContent=COACH[coachStep].x;
+  $("coachNext").textContent = coachStep===COACH.length-1 ? "Start tracking" : "Next";
+}
+$("coachNext").addEventListener("click", function(){
+  if(coachStep<COACH.length-1){ coachStep++; showCoachStep(); }
+  else { state.coachDone=true; save(); $("coach").classList.remove("show"); }
+});
+$("coachSkip").addEventListener("click", function(){ state.coachDone=true; save(); $("coach").classList.remove("show"); });
+$("tourBtn").addEventListener("click", function(){ coachStep=0; showCoachStep(); $("coach").classList.add("show"); });
+
+/* ---------- boot ---------- */
+load();
+renderAll();
+renderGuides();
+</script>
+</body>
+</html>
 $("qaAmount").addEventListener("keydown", function(e){ if(e.key==="Enter") addSpend(); });
 $("qaNote").addEventListener("keydown", function(e){ if(e.key==="Enter") addSpend(); });
 $("quickAmounts").addEventListener("click", function(e){
