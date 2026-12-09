@@ -63,6 +63,72 @@ a{color:var(--bronze)}
 .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
 /* ---------- header ---------- */
 header.top{position:sticky;top:0;z-index:60;background:rgba(246,239,226,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  return n;
+}
+function noSpendDays(){
+  var n=0; for(var i=1;i<=dayOfMonth();i++){ var d=new Date(); d.setDate(i); if(dayCount(dateKey(d))===0) n++; }
+  return n;
+}
+
+/* ---------- toast ---------- */
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove("show"); },2600);
+}
+
+/* ---------- renderers ---------- */
+var selCat="food", filterDay=null;
+function renderHeader(){
+  var n=new Date();
+  $("datePill").textContent = dayName(n)+" "+n.getDate()+" "+monthName(n.getMonth()).slice(0,3)+" "+n.getFullYear();
+}
+function renderLedger(){
+  var spent=monthSpent(), b=state.budget, left=b-spent;
+  var pct = b>0 ? Math.min(100, Math.round(spent/b*100)) : 0;
+  var C=2*Math.PI*56;
+  var ring=$("ringFg");
+  ring.style.strokeDashoffset = String(C*(1-pct/100));
+  ring.style.stroke = pct>=100 ? "#9c4522" : (pct>=85 ? "#bf5a2c" : "#c98f3d");
+  $("ringPct").textContent = pct+"%";
+  $("ledgerHead").textContent = monthName(new Date().getMonth())+" so far";
+  var avg = dayOfMonth()>0 ? Math.round(varSpent()/dayOfMonth()) : 0;
+  var perDay = daysLeft()>0 ? Math.max(0, Math.round(left/daysLeft())) : 0;
+  $("ledgerLine").textContent = left>=0
+    ? "You have "+fmt(left)+" left for the "+daysLeft()+" days remaining — about "+fmt(perDay)+" a day."
+    : "You are "+fmt(-left)+" over budget with "+daysLeft()+" days still to go.";
+  $("statSpent").textContent = fmt(spent);
+  $("statLeft").textContent = fmt(Math.max(0,left));
+  $("statDay").textContent = fmt(perDay);
+  $("statAvg").textContent = fmt(avg);
+  $("budgetInput").value = state.budget;
+}
+function renderChips(){
+  var box=$("catChips"); box.innerHTML="";
+  CATS.forEach(function(c){
+    var b=document.createElement("button");
+    b.type="button"; b.className="chip"+(c.id===selCat?" on":"");
+    b.innerHTML = '<span style="width:20px;height:20px;border-radius:7px;background:'+c.color+';display:inline-flex;align-items:center;justify-content:center">'+c.icon+'</span>'+esc(c.label);
+    b.onclick=function(){ selCat=c.id; renderChips(); };
+    box.appendChild(b);
+  });
+}
+function renderStrip(){
+  var box=$("dayStrip"); box.innerHTML="";
+  var max=0, days=[];
+  for(var i=6;i>=0;i--){ var k=dateKey(daysAgo(i)); var t=dayTotal(k); days.push({k:k,t:t,n:dayCount(k)}); if(t>max) max=t; }
+  days.forEach(function(d){
+    var dt=keyToDate(d.k);
+    var b=document.createElement("button");
+    b.type="button"; b.className="day-card"+(filterDay===d.k?" on":"");
+    b.innerHTML='<div class="d">'+dayName(dt)+' '+dt.getDate()+' '+monthName(dt.getMonth()).slice(0,3)+'</div>'
+      +'<div class="amt">'+fmt(d.t)+'</div>'
+      +'<div class="bar"><i style="width:'+(max>0?Math.round(d.t/max*100):0)+'%"> </i></div>'
+      +'<div class="n">'+(d.n===0?"nothing logged":d.n+(d.n===1?" spend":" spends"))+'</div>';
+    b.onclick=function(){ filterDay = (filterDay===d.k)? null : d.k; renderAll(); };
+    box.appendChild(b);
+  });
       {id:"f2", label:"Mobile recharge", amt:299, due:"3rd of the month", paid:true, sample:true},
       {id:"f3", label:"Internet", amt:499, due:"5th of the month", paid:true, sample:true},
       {id:"f4", label:"Music app", amt:119, due:"9th of the month", paid:false, sample:true}
