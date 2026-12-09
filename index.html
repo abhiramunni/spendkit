@@ -63,6 +63,60 @@ a{color:var(--bronze)}
 .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
 /* ---------- header ---------- */
 header.top{position:sticky;top:0;z-index:60;background:rgba(246,239,226,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  else lines.push(check+"<span>Every fixed cost is marked paid. Your month total is now just the day-to-day spends on top.</span>");
+  $("insightLines").innerHTML = lines.map(function(l){ return '<div class="insight-line">'+l+'</div>'; }).join("");
+  $("insTopCat").textContent = top ? top.label+" · "+fmt(topAmt) : "—";
+  $("insBigDay").textContent = bigDay ? fmt(bigAmt) : "—";
+  $("insStreak").textContent = streak()+" days";
+  $("insNoSpend").textContent = String(noSpendDays());
+}
+function renderFixed(){
+  var box=$("fixedList"); var html="";
+  state.fixed.forEach(function(f){
+    html+='<div class="fixed-row"><span class="cat-ic" style="background:#8a6d3b"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3z"/><path d="M9 8h6M9 12h6"/></svg></span>'
+      +'<div class="fm"><b>'+esc(f.label)+'</b><span>Due '+esc(f.due)+(f.sample?" · sample":"")+'</span></div>'
+      +'<b>'+fmt(f.amt)+'</b>'
+      +'<button class="toggle'+(f.paid?" on":"")+'" type="button" data-fixed="'+f.id+'" aria-label="Mark '+esc(f.label)+' as '+(f.paid?"unpaid":"paid")+'" aria-pressed="'+f.paid+'"></button></div>';
+  });
+  box.innerHTML=html;
+  var ts=box.querySelectorAll("[data-fixed]");
+  for(var i=0;i<ts.length;i++){
+    ts[i].onclick=function(){
+      var id=this.getAttribute("data-fixed");
+      for(var j=0;j<state.fixed.length;j++) if(state.fixed[j].id===id) state.fixed[j].paid=!state.fixed[j].paid;
+      save(); renderAll(); toast("Fixed cost updated.");
+    };
+  }
+  $("fixedTotalLine").textContent = "Fixed costs total "+fmt(fixedTotal())+" a month · "+fmt(fixedPaid())+" paid so far · "+fmt(fixedTotal()-fixedPaid())+" still to pay.";
+}
+function renderGuides(){
+  $("guides").innerHTML = GUIDES.map(function(g,i){
+    return '<div class="guide"><div class="n">Idea '+(i+1)+'</div><h3>'+esc(g.t)+'</h3><p>'+g.b+'</p></div>';
+  }).join("");
+}
+function renderAll(){
+  renderHeader(); renderLedger(); renderChips(); renderStrip(); renderLedgerList(); renderCats(); renderCalendar(); renderInsights(); renderFixed();
+}
+
+/* ---------- actions ---------- */
+function addSpend(){
+  var amtEl=$("qaAmount"), amt=Math.round(parseFloat(amtEl.value));
+  var msg=$("qaMsg");
+  if(!amt || amt<=0 || isNaN(amt)){
+    amtEl.classList.remove("shake"); void amtEl.offsetWidth; amtEl.classList.add("shake");
+    msg.textContent="Enter an amount first — even ₹20 counts."; msg.style.color="#9c4522";
+    amtEl.focus(); return;
+  }
+  var note=$("qaNote").value.trim() || catById(selCat).label;
+  var id="u"+Date.now().toString(36)+Math.floor(Math.random()*1000);
+  state.expenses.push({id:id, date:todayKey(), cat:selCat, note:note, amt:amt, sample:false});
+  save();
+  amtEl.value=""; $("qaNote").value="";
+  msg.textContent="Added "+fmt(amt)+" to "+catById(selCat).label+". Nice — logged in seconds.";
+  msg.style.color="#5f7a4b";
+  renderAll(); toast("Added "+fmt(amt)+" · "+catById(selCat).label);
+}
+$("qaAdd").addEventListener("click", addSpend);
   for(var i=0;i<first;i++) html+='<div class="cal-day blank"></div>';
   var max=0; for(var d=1;d<=dim;d++){ var t=dayTotal(dateKey(new Date(y,m,d))); if(t>max) max=t; }
   for(var d=1;d<=dim;d++){
