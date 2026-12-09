@@ -63,550 +63,133 @@ a{color:var(--bronze)}
 .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
 /* ---------- header ---------- */
 header.top{position:sticky;top:0;z-index:60;background:rgba(246,239,226,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-  state=seedState(); state.seenIntro=true; state.coachDone=true; save();
-  $("eraseBtn").textContent="Erase everything"; $("eraseMsg").textContent="Erased. Fresh sample month loaded — remove the samples whenever you like.";
-  renderAll(); toast("Everything erased. Fresh start loaded.");
-});
-
-/* ---------- intro + coach ---------- */
-function hideIntro(){ var i=$("intro"); if(i) i.classList.add("hide"); }
-(function intro(){
-  var quick = state.seenIntro;
-  var dur = quick ? 1000 : 3600;
-  setTimeout(function(){ hideIntro(); state.seenIntro=true; save(); maybeCoach(); }, dur);
-  $("introSkip").addEventListener("click", function(){ hideIntro(); state.seenIntro=true; save(); maybeCoach(); });
-})();
-var COACH=[
-  {t:"Log a spend in 5 seconds", x:"Type the amount, tap a category, add a word or two — done. No accounts, no bank link, nothing leaves your phone."},
-  {t:"Watch the month, not just today", x:"The ring shows how much of your budget is gone. The calendar shows which days were expensive. Patterns beat willpower."},
-  {t:"Fixed costs count too", x:"Rent and recharges are already spoken for. Flip them to paid as they go out, and the app keeps your real total honest."}
-];
-var coachStep=0;
-function maybeCoach(){
-  if(state.coachDone) return;
-  coachStep=0; showCoachStep();
-  $("coach").classList.add("show");
-}
-function showCoachStep(){
-  var dots=document.querySelectorAll(".coach-dots i");
-  for(var i=0;i<dots.length;i++) dots[i].classList.toggle("on", i===coachStep);
-  $("coachTitle").textContent=COACH[coachStep].t;
-  $("coachText").textContent=COACH[coachStep].x;
-  $("coachNext").textContent = coachStep===COACH.length-1 ? "Start tracking" : "Next";
-}
-$("coachNext").addEventListener("click", function(){
-  if(coachStep<COACH.length-1){ coachStep++; showCoachStep(); }
-  else { state.coachDone=true; save(); $("coach").classList.remove("show"); }
-});
-$("coachSkip").addEventListener("click", function(){ state.coachDone=true; save(); $("coach").classList.remove("show"); });
-$("tourBtn").addEventListener("click", function(){ coachStep=0; showCoachStep(); $("coach").classList.add("show"); });
-
-/* ---------- boot ---------- */
-load();
-renderAll();
-renderGuides();
-</script>
-</body>
-</html>
-$("qaAmount").addEventListener("keydown", function(e){ if(e.key==="Enter") addSpend(); });
-$("qaNote").addEventListener("keydown", function(e){ if(e.key==="Enter") addSpend(); });
-$("quickAmounts").addEventListener("click", function(e){
-  var b=e.target.closest("[data-amt]"); if(!b) return;
-  $("qaAmount").value=b.getAttribute("data-amt");
-  $("qaAmount").focus();
-});
-$("filterClear").addEventListener("click", function(){ filterDay=null; renderAll(); });
-$("budgetSave").addEventListener("click", function(){
-  var v=Math.round(parseFloat($("budgetInput").value));
-  if(!v || v<1000 || isNaN(v)){ $("budgetMsg").textContent="Enter at least ₹1,000."; return; }
-  state.budget=v; save(); renderAll();
-  $("budgetMsg").textContent="Saved.";
-  setTimeout(function(){ $("budgetMsg").textContent=""; },2000);
-  toast("Monthly budget set to "+fmt(v)+".");
-});
-$("copyBtn").addEventListener("click", function(){
-  var lines=[];
-  var n=new Date();
-  lines.push("SpendKit — "+monthName(n.getMonth())+" "+n.getFullYear()+" summary");
-  lines.push("Budget: "+fmt(state.budget)+" · Spent: "+fmt(monthSpent())+" · Left: "+fmt(Math.max(0,state.budget-monthSpent())));
-  lines.push("Day-to-day: "+fmt(varSpent())+" · Fixed costs paid: "+fmt(fixedPaid())+" of "+fmt(fixedTotal()));
-  CATS.forEach(function(c){ var s=catSpent(c.id); if(s>0) lines.push("- "+c.label+": "+fmt(s)); });
-  lines.push("Daily average: "+fmt(Math.round(varSpent()/Math.max(1,dayOfMonth())))+" · Logging streak: "+streak()+" days");
-  var text=lines.join("\n");
-  function done(){ toast("Month summary copied."); }
-  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, function(){ fallback(); }); }
-  else fallback();
-  function fallback(){
-    var ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta);
-    ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ toast("Copy did not work — select the text manually."); }
-    document.body.removeChild(ta);
-  }
-});
-$("sampleBtn").addEventListener("click", function(){
-  var before=state.expenses.length+state.fixed.length;
-  state.expenses=state.expenses.filter(function(e){ return !e.sample; });
-  state.fixed=state.fixed.filter(function(f){ return !f.sample; });
-  state.samples=false; save(); renderAll();
-  toast(before-(state.expenses.length+state.fixed.length) > 0 ? "Sample entries removed. Your own entries are untouched." : "No sample entries left to remove.");
-});
-var eraseArm=false, eraseTimer=null;
-$("eraseBtn").addEventListener("click", function(){
-  if(!eraseArm){
-    eraseArm=true; $("eraseBtn").textContent="Tap again to erase everything";
-    $("eraseMsg").textContent="This deletes every spend, fixed cost and setting on this device. There is no undo.";
-    eraseTimer=setTimeout(function(){ eraseArm=false; $("eraseBtn").textContent="Erase everything"; $("eraseMsg").textContent=""; },4000);
-    return;
-  }
-  clearTimeout(eraseTimer); eraseArm=false;
-  try{ localStorage.removeItem(KEY); }catch(e){}
-  else lines.push(check+"<span>Every fixed cost is marked paid. Your month total is now just the day-to-day spends on top.</span>");
-  $("insightLines").innerHTML = lines.map(function(l){ return '<div class="insight-line">'+l+'</div>'; }).join("");
-  $("insTopCat").textContent = top ? top.label+" · "+fmt(topAmt) : "—";
-  $("insBigDay").textContent = bigDay ? fmt(bigAmt) : "—";
-  $("insStreak").textContent = streak()+" days";
-  $("insNoSpend").textContent = String(noSpendDays());
-}
-function renderFixed(){
-  var box=$("fixedList"); var html="";
-  state.fixed.forEach(function(f){
-    html+='<div class="fixed-row"><span class="cat-ic" style="background:#8a6d3b"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3z"/><path d="M9 8h6M9 12h6"/></svg></span>'
-      +'<div class="fm"><b>'+esc(f.label)+'</b><span>Due '+esc(f.due)+(f.sample?" · sample":"")+'</span></div>'
-      +'<b>'+fmt(f.amt)+'</b>'
-      +'<button class="toggle'+(f.paid?" on":"")+'" type="button" data-fixed="'+f.id+'" aria-label="Mark '+esc(f.label)+' as '+(f.paid?"unpaid":"paid")+'" aria-pressed="'+f.paid+'"></button></div>';
-  });
-  box.innerHTML=html;
-  var ts=box.querySelectorAll("[data-fixed]");
-  for(var i=0;i<ts.length;i++){
-    ts[i].onclick=function(){
-      var id=this.getAttribute("data-fixed");
-      for(var j=0;j<state.fixed.length;j++) if(state.fixed[j].id===id) state.fixed[j].paid=!state.fixed[j].paid;
-      save(); renderAll(); toast("Fixed cost updated.");
-    };
-  }
-  $("fixedTotalLine").textContent = "Fixed costs total "+fmt(fixedTotal())+" a month · "+fmt(fixedPaid())+" paid so far · "+fmt(fixedTotal()-fixedPaid())+" still to pay.";
-}
-function renderGuides(){
-  $("guides").innerHTML = GUIDES.map(function(g,i){
-    return '<div class="guide"><div class="n">Idea '+(i+1)+'</div><h3>'+esc(g.t)+'</h3><p>'+g.b+'</p></div>';
-  }).join("");
-}
-function renderAll(){
-  renderHeader(); renderLedger(); renderChips(); renderStrip(); renderLedgerList(); renderCats(); renderCalendar(); renderInsights(); renderFixed();
-}
-
-/* ---------- actions ---------- */
-function addSpend(){
-  var amtEl=$("qaAmount"), amt=Math.round(parseFloat(amtEl.value));
-  var msg=$("qaMsg");
-  if(!amt || amt<=0 || isNaN(amt)){
-    amtEl.classList.remove("shake"); void amtEl.offsetWidth; amtEl.classList.add("shake");
-    msg.textContent="Enter an amount first — even ₹20 counts."; msg.style.color="#9c4522";
-    amtEl.focus(); return;
-  }
-  var note=$("qaNote").value.trim() || catById(selCat).label;
-  var id="u"+Date.now().toString(36)+Math.floor(Math.random()*1000);
-  state.expenses.push({id:id, date:todayKey(), cat:selCat, note:note, amt:amt, sample:false});
-  save();
-  amtEl.value=""; $("qaNote").value="";
-  msg.textContent="Added "+fmt(amt)+" to "+catById(selCat).label+". Nice — logged in seconds.";
-  msg.style.color="#5f7a4b";
-  renderAll(); toast("Added "+fmt(amt)+" · "+catById(selCat).label);
-}
-$("qaAdd").addEventListener("click", addSpend);
-  for(var i=0;i<first;i++) html+='<div class="cal-day blank"></div>';
-  var max=0; for(var d=1;d<=dim;d++){ var t=dayTotal(dateKey(new Date(y,m,d))); if(t>max) max=t; }
-  for(var d=1;d<=dim;d++){
-    var k=dateKey(new Date(y,m,d)), t=dayTotal(k), future = d>dayOfMonth();
-    var cls="cal-day"+(future?" future":"")+(d===dayOfMonth()?" today":"")+(filterDay===k?" sel":"");
-    if(!future && t>0){
-      var r=t/(max||1);
-      cls += r>=0.85?" h4":(r>=0.5?" h3":(r>=0.25?" h2":" h1"));
-    }
-    html+='<button type="button" class="'+cls+'" data-day="'+k+'">'+d+(t>0?'<span class="a">'+fmt(t)+'</span>':(future?"":'<span class="a">—</span>'))+'</button>';
-  }
-  box.innerHTML=html;
-  var btns=box.querySelectorAll("[data-day]");
-  for(var j=0;j<btns.length;j++){
-    btns[j].onclick=function(){
-      var k=this.getAttribute("data-day");
-      filterDay = (filterDay===k)? null : k; renderAll();
-      var el=$("ledgerList"); if(el && el.scrollIntoView) { try{ el.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){} }
-    };
-  }
-}
-function renderInsights(){
-  var lines=[];
-  var top=null, topAmt=0;
-  CATS.forEach(function(c){ var s=catSpent(c.id); if(s>topAmt){ topAmt=s; top=c; } });
-  var bigDay=null, bigAmt=0;
-  for(var i=0;i<dayOfMonth();i++){ var k=dateKey(daysAgo(i)); var t=dayTotal(k); if(t>bigAmt){ bigAmt=t; bigDay=k; } }
-  var avg = dayOfMonth()>0 ? Math.round(varSpent()/dayOfMonth()) : 0;
-  var varBudget = state.budget - fixedTotal();
-  var proj = avg*daysInMonth();
-  var gap = proj - Math.max(0,varBudget);
-  var check='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
-  if(top) lines.push(check+"<span><b>"+esc(top.label)+"</b> is your biggest category at <b>"+fmt(topAmt)+"</b> — about "+Math.round(topAmt/(varSpent()||1)*100)+"% of everything you have spent day to day.</span>");
-  if(bigDay){
-    var dt=keyToDate(bigDay);
-    lines.push(check+"<span>Your biggest day was <b>"+dayName(dt)+" "+dt.getDate()+" "+monthName(dt.getMonth())+"</b> at <b>"+fmt(bigAmt)+"</b>. One big day is normal — three in a row is the pattern to watch.</span>");
-  }
-  if(gap>0){
-    lines.push(check+"<span>At <b>"+fmt(avg)+" a day</b>, your day-to-day spending is heading for about <b>"+fmt(proj)+"</b> by the 31st — roughly <b>"+fmt(gap)+" more</b> than the "+fmt(Math.max(0,varBudget))+" left after fixed costs. Trimming "+fmt(Math.ceil(gap/daysLeft()/10)*10)+" a day closes most of the gap.</span>");
-  } else {
-    lines.push(check+"<span>At <b>"+fmt(avg)+" a day</b>, your day-to-day spending is heading for about <b>"+fmt(proj)+"</b> by the 31st — inside the "+fmt(Math.max(0,varBudget))+" left after fixed costs. Keep it up.</span>");
-  }
-  var unp = state.fixed.filter(function(f){ return !f.paid; });
-  if(unp.length>0) lines.push(check+"<span><b>"+unp.map(function(f){ return esc(f.label)+" ("+fmt(f.amt)+")"; }).join(", ")+"</b> still to pay this month. Mark them paid as they go out so your total stays honest.</span>");
-}
-function renderLedgerList(){
-  var list=$("ledgerList");
-  var exps = monthExpenses().slice().sort(function(a,b){ return b.date.localeCompare(a.date); });
-  if(filterDay){ exps = exps.filter(function(e){ return e.date===filterDay; }); }
-  var fb=$("filterBar");
-  if(filterDay){
-    var dt=keyToDate(filterDay);
-    $("filterText").textContent="Showing "+dayName(dt)+" "+dt.getDate()+" "+monthName(dt.getMonth())+" — "+fmt(dayTotal(filterDay))+" across "+dayCount(filterDay)+" spends.";
-    fb.classList.add("show");
-  } else fb.classList.remove("show");
-  $("ledgerCount").textContent = exps.length+" spends · "+fmt(exps.reduce(function(a,e){return a+e.amt;},0))+" shown";
-  if(exps.length===0){
-    list.innerHTML='<div class="empty"><b>Nothing here yet.</b><br>Add your first spend above — even a ₹20 chai counts.</div>';
-    return;
-  }
-  var groups={}, order=[];
-  exps.forEach(function(e){ if(!groups[e.date]){ groups[e.date]=[]; order.push(e.date); } groups[e.date].push(e); });
-  var html="";
-  order.forEach(function(k){
-    var dt=keyToDate(k);
-    var tot=groups[k].reduce(function(a,e){return a+e.amt;},0);
-    html+='<div class="day-group"><h3>'+dayName(dt)+' '+dt.getDate()+' '+monthName(dt.getMonth())+'<span>'+fmt(tot)+'</span></h3>';
-    groups[k].forEach(function(e){
-      var c=catById(e.cat);
-      html+='<div class="exp-row"><span class="cat-ic" style="background:'+c.color+'">'+c.icon+'</span>'
-        +'<div class="exp-mid"><b>'+esc(e.note||c.label)+'</b><span>'+esc(c.label)+(e.sample?" · sample":"")+'</span></div>'
-        +'<span class="exp-amt">'+fmt(e.amt)+'</span>'
-        +'<button class="del" type="button" data-del="'+e.id+'" aria-label="Delete this spend">×</button></div>';
-    });
-    html+='</div>';
-  });
-  list.innerHTML=html;
-  var dels=list.querySelectorAll("[data-del]");
-  for(var i=0;i<dels.length;i++){
-    dels[i].onclick=function(){
-      var id=this.getAttribute("data-del");
-      state.expenses=state.expenses.filter(function(e){ return e.id!==id; });
-      save(); renderAll(); toast("Spend deleted.");
-    };
-  }
-}
-function renderCats(){
-  var box=$("catList"); var html="";
-  CATS.forEach(function(c){
-    var s=catSpent(c.id), g=c.budget;
-    var pct = g>0 ? Math.round(s/g*100) : 0;
-    var over = s>g;
-    html+='<div class="cat-row"><div class="top"><span class="cat-ic" style="background:'+c.color+'">'+c.icon+'</span><b>'+esc(c.label)+'</b><span class="amt">'+fmt(s)+'</span></div>'
-      +'<div class="cat-bar"><i class="'+(over?"over":"")+'" style="width:'+Math.min(100,pct)+'%"> </i></div>'
-      +'<div class="sub"><span>'+(over? "Over guide by "+fmt(s-g) : fmt(Math.max(0,g-s))+" left of "+fmt(g)+" guide")+'</span><span>'+pct+'% of guide</span></div></div>';
-  });
-  box.innerHTML=html;
-}
-function renderCalendar(){
-  var box=$("calendar"); var n=new Date();
-  var y=n.getFullYear(), m=n.getMonth(), dim=daysInMonth(), first=new Date(y,m,1).getDay();
-  var html="";
-  ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(function(w){ html+='<div class="wd">'+w+'</div>'; });
-  return n;
-}
-function noSpendDays(){
-  var n=0; for(var i=1;i<=dayOfMonth();i++){ var d=new Date(); d.setDate(i); if(dayCount(dateKey(d))===0) n++; }
-  return n;
-}
-
-/* ---------- toast ---------- */
-var toastTimer=null;
-function toast(msg){
-  var t=$("toast"); t.textContent=msg; t.classList.add("show");
-  if(toastTimer) clearTimeout(toastTimer);
-  toastTimer=setTimeout(function(){ t.classList.remove("show"); },2600);
-}
-
-/* ---------- renderers ---------- */
-var selCat="food", filterDay=null;
-function renderHeader(){
-  var n=new Date();
-  $("datePill").textContent = dayName(n)+" "+n.getDate()+" "+monthName(n.getMonth()).slice(0,3)+" "+n.getFullYear();
-}
-function renderLedger(){
-  var spent=monthSpent(), b=state.budget, left=b-spent;
-  var pct = b>0 ? Math.min(100, Math.round(spent/b*100)) : 0;
-  var C=2*Math.PI*56;
-  var ring=$("ringFg");
-  ring.style.strokeDashoffset = String(C*(1-pct/100));
-  ring.style.stroke = pct>=100 ? "#9c4522" : (pct>=85 ? "#bf5a2c" : "#c98f3d");
-  $("ringPct").textContent = pct+"%";
-  $("ledgerHead").textContent = monthName(new Date().getMonth())+" so far";
-  var avg = dayOfMonth()>0 ? Math.round(varSpent()/dayOfMonth()) : 0;
-  var perDay = daysLeft()>0 ? Math.max(0, Math.round(left/daysLeft())) : 0;
-  $("ledgerLine").textContent = left>=0
-    ? "You have "+fmt(left)+" left for the "+daysLeft()+" days remaining — about "+fmt(perDay)+" a day."
-    : "You are "+fmt(-left)+" over budget with "+daysLeft()+" days still to go.";
-  $("statSpent").textContent = fmt(spent);
-  $("statLeft").textContent = fmt(Math.max(0,left));
-  $("statDay").textContent = fmt(perDay);
-  $("statAvg").textContent = fmt(avg);
-  $("budgetInput").value = state.budget;
-}
-function renderChips(){
-  var box=$("catChips"); box.innerHTML="";
-  CATS.forEach(function(c){
-    var b=document.createElement("button");
-    b.type="button"; b.className="chip"+(c.id===selCat?" on":"");
-    b.innerHTML = '<span style="width:20px;height:20px;border-radius:7px;background:'+c.color+';display:inline-flex;align-items:center;justify-content:center">'+c.icon+'</span>'+esc(c.label);
-    b.onclick=function(){ selCat=c.id; renderChips(); };
-    box.appendChild(b);
-  });
-}
-function renderStrip(){
-  var box=$("dayStrip"); box.innerHTML="";
-  var max=0, days=[];
-  for(var i=6;i>=0;i--){ var k=dateKey(daysAgo(i)); var t=dayTotal(k); days.push({k:k,t:t,n:dayCount(k)}); if(t>max) max=t; }
-  days.forEach(function(d){
-    var dt=keyToDate(d.k);
-    var b=document.createElement("button");
-    b.type="button"; b.className="day-card"+(filterDay===d.k?" on":"");
-    b.innerHTML='<div class="d">'+dayName(dt)+' '+dt.getDate()+' '+monthName(dt.getMonth()).slice(0,3)+'</div>'
-      +'<div class="amt">'+fmt(d.t)+'</div>'
-      +'<div class="bar"><i style="width:'+(max>0?Math.round(d.t/max*100):0)+'%"> </i></div>'
-      +'<div class="n">'+(d.n===0?"nothing logged":d.n+(d.n===1?" spend":" spends"))+'</div>';
-    b.onclick=function(){ filterDay = (filterDay===d.k)? null : d.k; renderAll(); };
-    box.appendChild(b);
-  });
-      {id:"f2", label:"Mobile recharge", amt:299, due:"3rd of the month", paid:true, sample:true},
-      {id:"f3", label:"Internet", amt:499, due:"5th of the month", paid:true, sample:true},
-      {id:"f4", label:"Music app", amt:119, due:"9th of the month", paid:false, sample:true}
-    ]};
-  var raw = [
-    [8,"groceries","Vegetables — KR Market",420],[8,"food","Lunch thali",120],[8,"travel","Bus to BTM",40],
-    [7,"food","Chai + bun",60],[7,"fun","Movie ticket",199],[7,"travel","Auto to MG Road",80],
-    [6,"groceries","Weekly vegetables",350],[6,"food","Biryani with friends",150],[6,"travel","Bus",40],
-    [5,"bills","Electricity bill",499],[5,"food","Dosa + filter coffee",90],
-    [4,"shopping","T-shirt",799],[4,"food","Dinner with friends",180],
-    [3,"travel","Bus + metro",120],[3,"food","Sunday lunch out",200],[3,"groceries","Fruits + milk",260],
-    [2,"food","Chai + snacks",75],[2,"fun","Board-games cafe",149],
-    [1,"groceries","Rice + dal",310],[1,"travel","Metro",60],[1,"food","Lunch",130],
-    [0,"food","Morning chai",45],[0,"travel","Metro to interview",30]
-  ];
-  for(var i=0;i<raw.length;i++){
-    s.expenses.push({id:"e"+(i+1), date:dateKey(daysAgo(raw[i][0])), cat:raw[i][1], note:raw[i][2], amt:raw[i][3], sample:true});
-  }
-  return s;
-}
-var state;
-function load(){
-  try{
-    var raw = localStorage.getItem(KEY);
-    if(raw){ var p = JSON.parse(raw); if(p && Array.isArray(p.expenses) && Array.isArray(p.fixed) && typeof p.budget==="number") { state=p; return; } }
-  }catch(e){}
-  state = seedState();
-  save();
-}
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
-load(); /* state must exist before the intro/coach code below runs */
-
-/* ---------- computed totals ---------- */
-function monthOf(k){ return k.slice(0,7); }
-function thisMonthKey(){ var n=new Date(); return n.getFullYear()+"-"+pad2(n.getMonth()+1); }
-function monthExpenses(){ var mk=thisMonthKey(); return state.expenses.filter(function(e){ return monthOf(e.date)===mk; }); }
-function varSpent(){ return monthExpenses().reduce(function(a,e){ return a+e.amt; },0); }
-function fixedPaid(){ return state.fixed.reduce(function(a,f){ return a+(f.paid?f.amt:0); },0); }
-function fixedTotal(){ return state.fixed.reduce(function(a,f){ return a+f.amt; },0); }
-function monthSpent(){ return varSpent()+fixedPaid(); }
-function daysInMonth(){ var n=new Date(); return new Date(n.getFullYear(), n.getMonth()+1, 0).getDate(); }
-function dayOfMonth(){ return new Date().getDate(); }
-function daysLeft(){ return daysInMonth()-dayOfMonth()+1; }
-function catSpent(id){ return monthExpenses().filter(function(e){ return e.cat===id; }).reduce(function(a,e){ return a+e.amt; },0); }
-function dayTotal(k){ return state.expenses.filter(function(e){ return e.date===k; }).reduce(function(a,e){ return a+e.amt; },0); }
-function dayCount(k){ return state.expenses.filter(function(e){ return e.date===k; }).length; }
-function streak(){
-  var n=0, d=new Date();
-  while(true){ var k=dateKey(d); if(dayCount(k)>0){ n++; d.setDate(d.getDate()-1); } else break; }
-  {id:"other",     label:"Other",     budget:1000, color:"#8a7a5a", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>'}
-];
-var GUIDES = [
-  {t:"The 50 / 30 / 20 rule, simply", b:"Split your money three ways: <b>50% needs</b> (rent, food, travel), <b>30% wants</b> (eating out, fun), <b>20% savings</b>. On a ₹15,000 month that is ₹7,500 / ₹4,500 / ₹3,000. If savings is zero right now, start with 5% — the habit matters more than the size."},
-  {t:"Track every rupee for one week", b:"Do not change anything. Just log every spend for seven days. Most people find <b>₹500–₹1,000 they did not know they spent</b> — usually chai, snacks and small autos. Awareness comes first; cutting comes later."},
-  {t:"The ₹100 test", b:"Before any unplanned spend over ₹100, wait ten minutes. Still want it? Buy it. Half the time you will forget about it — and that is <b>₹100 saved without feeling deprived</b>."},
-  {t:"Audit your subscriptions", b:"List every app and service that takes money monthly — music, video, cloud, games. <b>Cancel one you have not used this week.</b> A ₹119 subscription you ignore costs ₹1,428 a year."},
-  {t:"Pay yourself first", b:"On the day money arrives, move your savings out first — even ₹500. What stays in the account is what you may spend. <b>Money left at month-end rarely gets saved; money moved on day one always does.</b>"},
-  {t:"Inflation is real — plan for it", b:"Households expect prices to rise about 10% over the next three months (RBI survey, Dec 2026). That means <b>your ₹15,000 buys less in March than it does today</b>. A written budget is the simplest counterweight."}
-];
-function $(id){ return document.getElementById(id); }
-function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-function fmt(n){ return "₹" + Math.round(n).toLocaleString("en-IN"); }
-function pad2(n){ return (n<10?"0":"")+n; }
-function dateKey(d){ return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()); }
-function keyToDate(k){ var p=k.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
-function daysAgo(n){ var d=new Date(); d.setDate(d.getDate()-n); d.setHours(0,0,0,0); return d; }
-function todayKey(){ return dateKey(new Date()); }
-function catById(id){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===id) return CATS[i]; return CATS[CATS.length-1]; }
-function monthName(m){ return ["January","February","March","April","May","June","July","August","September","October","November","December"][m]; }
-function dayName(d){ return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]; }
-
-/* ---------- seed data (sample month, clearly removable) ---------- */
-function seedState(){
-  var s = { budget:15000, samples:true, seenIntro:false, coachDone:false,
-    expenses:[], fixed:[
-      {id:"f1", label:"Room rent", amt:5500, due:"1st of the month", paid:true, sample:true},
-    <p class="helper">Everything lives only in this browser, on this device. No account, no cloud, no bank link.</p>
-    <div class="tools">
-      <button class="btn btn-bronze" id="copyBtn" type="button">Copy month summary</button>
-      <button class="btn btn-ghost" id="sampleBtn" type="button">Remove sample entries</button>
-      <button class="btn btn-ghost" id="eraseBtn" type="button">Erase everything</button>
-    </div>
-    <p class="small muted" id="eraseMsg" style="margin-top:10px"></p>
-  </section>
-
-  <footer class="foot">
-    <div><b>SpendKit</b> — a single-file app. Your entries never leave this browser.</div>
-    <div>Inflation note: Indian households expect inflation of about 10% over the next three months, per the RBI household survey reported 9 Dec 2026. Amounts here are your own entries; nothing is fetched from a bank.</div>
-    <div>Built as a daily practice app. Not financial advice — just a clearer view of your own money.</div>
-  </footer>
-</div>
-
-<div class="toast" id="toast" role="status"></div>
-
-<script>
-"use strict";
-/* ================= SpendKit — single-file daily expense tracker ================= */
-var KEY = "spendkit-v1";
-var CATS = [
-  {id:"food",      label:"Food",      budget:3000, color:"#c2703d", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 3v7a2 2 0 0 0 2 2h1v8M7 3v5M18 3c-2 0-3 2-3 5v3h3v8M18 3v18"/></svg>'},
-  {id:"groceries", label:"Groceries", budget:4000, color:"#7a8a3d", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.5 12h-11L5 8z"/><path d="M8 8a4 4 0 0 1 8 0"/></svg>'},
-  {id:"travel",    label:"Travel",    budget:1500, color:"#8a6d3b", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 12h18M7 21l1.5-4M17 21l-1.5-4"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg>'},
-  {id:"fun",       label:"Fun",       budget:1500, color:"#b0502e", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 10h4M3 14h4M17 10h4M17 14h4"/></svg>'},
-  {id:"bills",     label:"Bills",     budget:1500, color:"#6b5a8a", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3z"/><path d="M9 8h6M9 12h6"/></svg>'},
-  {id:"health",    label:"Health",    budget:1000, color:"#4a7a6b", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/><path d="M12 8v6M9 11h6"/></svg>'},
-  {id:"shopping",  label:"Shopping",  budget:2000, color:"#a34a6b", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>'},
-      <span id="qaMsg" role="status"></span>
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-head"><h2>The last 7 days</h2><span class="hint small muted">Tap a day to see only that day</span></div>
-    <p class="helper">Small days add up quietly. A ₹490 day feels like nothing — nine of them is ₹4,400.</p>
-    <div class="strip" id="dayStrip"></div>
-  </section>
-
-  <div class="split">
-    <section>
-      <div class="sec-head"><h2>Your ledger</h2><span class="hint small muted" id="ledgerCount"></span></div>
-      <div class="filter-bar" id="filterBar"><span id="filterText"></span><button class="linklike" id="filterClear" type="button">Show all days</button></div>
-      <div class="card" id="ledgerList"></div>
-    </section>
-    <section>
-      <div class="sec-head"><h2>Where it goes</h2><span class="hint small muted">vs your monthly guides</span></div>
-      <p class="helper">Guides are soft limits you set for yourself — not rules. Crossing one is a nudge, not a failure.</p>
-      <div class="card" id="catList"></div>
-    </section>
-  </div>
-
-  <section>
-    <div class="sec-head"><h2>December at a glance</h2><span class="hint small muted">Tap a day to filter the ledger</span></div>
-    <p class="helper">Darker squares mean bigger spending days. Blank days are days with nothing logged yet — future days are dashed.</p>
-    <div class="card pad"><div class="cal" id="calendar"></div></div>
-  </section>
-
-  <section>
-    <div class="insight-band">
-      <h2>What December is telling you</h2>
-      <div class="lines" id="insightLines"></div>
-      <div class="stat-grid">
-        <div class="stat"><b id="insTopCat">—</b><span>biggest category</span></div>
-        <div class="stat"><b id="insBigDay">—</b><span>biggest single day</span></div>
-        <div class="stat"><b id="insStreak">—</b><span>days logged in a row</span></div>
-        <div class="stat"><b id="insNoSpend">—</b><span>days with nothing logged</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-head"><h2>Fixed costs</h2><span class="hint small muted">The bills that arrive every month</span></div>
-    <p class="helper">Rent, recharge, internet — the money that is spoken for before the month begins. Flip a switch when you have paid it; paid ones count in your month total.</p>
-    <div class="card" id="fixedList"></div>
-    <p class="small muted" style="margin-top:10px" id="fixedTotalLine"></p>
-  </section>
-
-  <section>
-    <div class="sec-head"><h2>Six ideas that actually help</h2></div>
-    <div class="guides" id="guides"></div>
-  </section>
-
-  <section>
-    <figure class="flatlay">
-      <img src="spendkit-flatlay.webp" alt="A South Indian market stall at golden hour with vegetables, bananas and marigolds" onerror="this.style.display='none'">
-      <figcaption>Groceries are usually the quiet leak — small, frequent, and easy to forget. Logging them is the fix.</figcaption>
-    </figure>
-  </section>
-
-  <section>
-    <div class="sec-head"><h2>Your data, your call</h2></div>
-    <div class="hero-shade"></div>
-    <div class="hero-text">
-      <h1>Every rupee has a story.<br>Write it down.</h1>
-      <p>Prices are rising — households expect inflation near 10% over the next three months. The simplest counterweight is knowing exactly where yours go.</p>
-    </div>
-  </div>
-
-  <div class="ledger" id="ledgerCard">
-    <div class="ring-wrap">
-      <svg width="132" height="132" viewBox="0 0 132 132">
-        <circle cx="66" cy="66" r="56" fill="none" stroke="#f0e6cf" stroke-width="12"></circle>
-        <circle id="ringFg" cx="66" cy="66" r="56" fill="none" stroke="#c98f3d" stroke-width="12" stroke-linecap="round" stroke-dasharray="351.8" stroke-dashoffset="351.8"></circle>
-      </svg>
-      <div class="ring-c"><b id="ringPct">0%</b><span>of budget<br>used</span></div>
-    </div>
-    <div>
-      <h2 id="ledgerHead">December so far</h2>
-      <p class="muted small" id="ledgerLine">Loading your month…</p>
-      <div class="nums">
-        <div><b id="statSpent">₹0</b><span>spent this month</span></div>
-        <div><b id="statLeft">₹0</b><span>left to spend</span></div>
-        <div><b id="statDay">₹0</b><span>a day, for the days left</span></div>
-        <div><b id="statAvg">₹0</b><span>average day, so far</span></div>
-      </div>
-      <div class="budget-edit">
-        <label for="budgetInput" class="small muted" style="font-weight:700">Monthly budget</label>
-        <span style="font-weight:800">₹</span>
-        <input id="budgetInput" type="number" min="1000" step="500" value="15000" inputmode="numeric" aria-label="Monthly budget in rupees">
-        <button class="btn btn-bronze btn-sm" id="budgetSave" type="button">Save budget</button>
-        <span class="small muted" id="budgetMsg"></span>
-      </div>
-    </div>
-  </div>
-
-  <section class="qa-card card pad" id="quickAdd">
-    <div class="sec-head"><h2>Add a spend</h2><span class="hint small muted">Takes about 5 seconds</span></div>
-    <p class="helper">Log it the moment you pay — that is the whole trick. A chai counts. So does a ₹30 metro ticket.</p>
-    <div class="qa-grid">
-      <div class="qa-amount">
-        <label for="qaAmount">How much? (₹)</label>
-        <input id="qaAmount" type="number" min="1" step="1" placeholder="0" inputmode="decimal" aria-label="Amount in rupees">
-        <div class="quick-amounts" id="quickAmounts">
-          <button type="button" data-amt="20">₹20</button>
-          <button type="button" data-amt="50">₹50</button>
-          <button type="button" data-amt="100">₹100</button>
-          <button type="button" data-amt="500">₹500</button>
-        </div>
-      </div>
-      <div class="qa-note">
-        <label for="qaNote">What was it? (optional)</label>
-        <input id="qaNote" type="text" maxlength="60" placeholder="e.g. Lunch thali, metro ticket…" aria-label="Note">
-        <div class="chips" id="catChips" role="group" aria-label="Category"></div>
-      </div>
-    </div>
-    <div class="qa-foot">
-      <button class="btn btn-bronze" id="qaAdd" type="button">Add spend</button>
+.top-in{max-width:1080px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-family:Fraunces,serif;font-size:24px;font-weight:700}
+.logo .mark{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6d47e,#c98f3d 60%,#9c6a1d);display:flex;align-items:center;justify-content:center;color:#3a2408;font-size:22px;box-shadow:0 4px 10px rgba(169,122,53,.35)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.chip-btn{background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;color:var(--ink)}
+.chip-btn:hover{border-color:var(--bronze)}
+/* ---------- hero ---------- */
+.hero{position:relative;border-radius:0 0 26px 26px;overflow:hidden;margin:0 -18px}
+.hero img{width:100%;height:300px;object-fit:cover;animation:kb 26s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1) translateX(0)}to{transform:scale(1.12) translateX(-12px)}}
+.hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,18,6,.05) 40%,rgba(30,18,6,.55))}
+.hero-text{position:absolute;left:22px;right:22px;bottom:18px;color:#fdf6e7}
+.hero-text h1{font-size:clamp(30px,6vw,46px);line-height:1.08;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.hero-text p{margin-top:6px;color:#f3e3c2;font-size:15px;max-width:560px}
+.ledger{margin-top:-34px;position:relative;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:22px;display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
+.ring-wrap{position:relative;width:132px;height:132px;flex:none}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring-c b{font-family:Fraunces,serif;font-size:26px;line-height:1}
+.ring-c span{font-size:11px;color:var(--ink2);font-weight:600;margin-top:3px}
+.ledger h2{font-size:23px;line-height:1.25}
+.ledger .nums{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:10px}
+.ledger .nums div b{font-size:19px;display:block}
+.ledger .nums div span{font-size:12px;color:var(--ink2);font-weight:600}
+.budget-edit{margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.budget-edit input{width:110px;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;font-size:15px;font-weight:700;background:#fff}
+.linklike{background:none;border:none;color:var(--bronze);font-weight:700;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+/* ---------- sections ---------- */
+section{margin-top:34px}
+.sec-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.sec-head h2{font-size:25px}
+.sec-head .hint{margin-left:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.pad{padding:20px}
+.helper{color:var(--ink2);font-size:14px;margin-bottom:14px}
+/* quick add */
+.qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.qa-amount label,.qa-note label{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin-bottom:7px}
+.qa-amount input{width:100%;font-size:34px;font-weight:800;padding:10px 14px;border:2px solid var(--line2);border-radius:14px;background:#fff;color:var(--ink)}
+.qa-amount input:focus{outline:none;border-color:var(--bronze)}
+.quick-amounts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.quick-amounts button{border:1px solid var(--line2);background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px}
+.quick-amounts button:hover{border-color:var(--bronze);color:var(--bronze)}
+.qa-note input{width:100%;padding:12px 14px;border:2px solid var(--line2);border-radius:14px;font-size:15px;background:#fff}
+.qa-note input:focus{outline:none;border-color:var(--bronze)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{border:1.5px solid var(--line2);background:#fff;border-radius:999px;padding:9px 13px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px}
+.chip svg{width:17px;height:17px}
+.chip.on{background:var(--ink);color:#f7ead0;border-color:var(--ink)}
+.chip.on svg{stroke:#f0c96a}
+.qa-foot{display:flex;gap:10px;margin-top:18px;align-items:center;flex-wrap:wrap}
+#qaMsg{font-size:14px;font-weight:600;color:var(--sage)}
+.shake{animation:shake .3s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+/* day strip */
+.strip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:thin}
+.day-card{flex:0 0 118px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:13px 12px;text-align:left;transition:border-color .15s,transform .15s}
+.day-card:hover{transform:translateY(-2px)}
+.day-card.on{border-color:var(--bronze);box-shadow:0 0 0 3px rgba(217,154,61,.25)}
+.day-card .d{font-size:12px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
+.day-card .amt{font-family:Fraunces,serif;font-size:21px;font-weight:700;margin-top:4px}
+.day-card .bar{height:6px;border-radius:99px;background:#f0e6cf;margin-top:9px;overflow:hidden}
+.day-card .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--terra));border-radius:99px}
+.day-card .n{font-size:11px;color:var(--ink3);margin-top:6px}
+/* ledger + categories split */
+.split{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:start}
+.day-group{padding:16px 18px 8px;border-bottom:1px solid var(--line)}
+.day-group:last-child{border-bottom:none}
+.day-group h3{font-size:16px;display:flex;justify-content:space-between;align-items:baseline}
+.day-group h3 span{font-family:Inter,sans-serif;font-size:14px;color:var(--ink2)}
+.exp-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px dashed var(--line)}
+.exp-row:first-of-type{border-top:none}
+.cat-ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.cat-ic svg{width:19px;height:19px;stroke:#fff}
+.exp-mid{flex:1;min-width:0}
+.exp-mid b{font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exp-mid span{font-size:12px;color:var(--ink3)}
+.exp-amt{font-weight:800;font-size:15px;white-space:nowrap}
+.del{border:none;background:none;color:#b08a68;font-size:19px;line-height:1;padding:4px 6px;border-radius:8px}
+.del:hover{color:var(--rust);background:var(--redbg)}
+.empty{padding:26px 18px;text-align:center;color:var(--ink2)}
+.filter-bar{display:none;align-items:center;gap:10px;margin-bottom:12px;background:#f7ecd4;border:1px solid #e5cf9e;border-radius:12px;padding:9px 12px;font-size:14px;font-weight:600}
+.filter-bar.show{display:flex}
+.cat-row{padding:14px 18px;border-bottom:1px solid var(--line)}
+.cat-row:last-child{border-bottom:none}
+.cat-row .top{display:flex;align-items:center;gap:10px}
+.cat-row .top b{font-size:15px}
+.cat-row .top .amt{margin-left:auto;font-weight:800}
+.cat-bar{height:9px;border-radius:99px;background:#f0e6cf;margin-top:10px;overflow:hidden}
+.cat-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--amber),var(--bronze))}
+.cat-bar i.over{background:linear-gradient(90deg,#d96a3d,var(--rust))}
+.cat-row .sub{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-top:7px}
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+.cal .wd{font-size:11px;font-weight:800;text-align:center;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em;padding:4px 0}
+.cal-day{aspect-ratio:1;border-radius:12px;border:1.5px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;font-weight:600;position:relative}
+.cal-day .a{font-size:10px;font-weight:700;color:var(--ink2)}
+.cal-day.future{background:#fbf6ea;color:#c4b294;border-style:dashed}
+.cal-day.today{border-color:var(--bronze);box-shadow:0 0 0 3px rgba(217,154,61,.25)}
+.cal-day.sel{background:var(--ink);color:#f7ead0;border-color:var(--ink)}
+.cal-day.sel .a{color:#e8c98f}
+.cal-day.h1{background:#f9ecd4}.cal-day.h2{background:#f3dcae}.cal-day.h3{background:#e9c47e}.cal-day.h4{background:#d99a3d;color:#fff}.cal-day.h4 .a{color:#fff}
+.cal-day.blank{background:transparent;border:none}
+/* insights */
+.insight-band{background:linear-gradient(135deg,#3a2410,#6b3f14);color:#f7ead0;border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
+.insight-band h2{color:#f6d47e;font-size:23px}
+.insight-band .lines{margin-top:12px;display:grid;gap:10px}
+.insight-line{display:flex;gap:11px;align-items:flex-start;font-size:15px;line-height:1.5}
+.insight-line svg{flex:none;width:20px;height:20px;stroke:#e9b64c;margin-top:2px}
+.insight-line b{color:#f6d47e}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}
+.stat{background:rgba(247,234,208,.09);border:1px solid rgba(247,234,208,.22);border-radius:14px;padding:13px 12px}
+.stat b{font-family:Fraunces,serif;font-size:21px;display:block;color:#fdf6e7}
+.stat span{font-size:11px;color:#e8c98f;font-weight:600}
+/* fixed costs */
+.fixed-row{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line)}
+.fixed-row:last-child{border-bottom:none}
+.fixed-row .fm{flex:1}
+.fixed-row .fm b{font-size:15px;display:block}
+.fixed-row .fm span{font-size:12px;color:var(--ink3)}
+.toggle{width:52px;height:29px;border-radius:99px;border:none;background:#d9c8a8;position:relative;flex:none;transition:background .2s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:left .2s}
+.toggle.on{background:var(--sage)}
+.toggle.on::after{left:26px}
+/* guides */
+.guides{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.guide{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
 .guide .n{font-family:Fraunces,serif;font-size:15px;font-weight:700;color:var(--bronze)}
 .guide h3{font-size:18px;margin:5px 0 7px}
 .guide p{font-size:14px;color:var(--ink2)}
@@ -673,130 +256,547 @@ var CATS = [
 <div class="wrap">
   <div class="hero">
     <img src="spendkit-hero.webp" alt="A leather wallet, coins and a notebook with a handwritten expense list beside a cup of chai" onerror="this.style.display='none'">
-.cat-row .top .amt{margin-left:auto;font-weight:800}
-.cat-bar{height:9px;border-radius:99px;background:#f0e6cf;margin-top:10px;overflow:hidden}
-.cat-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--amber),var(--bronze))}
-.cat-bar i.over{background:linear-gradient(90deg,#d96a3d,var(--rust))}
-.cat-row .sub{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-top:7px}
-/* calendar */
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
-.cal .wd{font-size:11px;font-weight:800;text-align:center;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em;padding:4px 0}
-.cal-day{aspect-ratio:1;border-radius:12px;border:1.5px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;font-weight:600;position:relative}
-.cal-day .a{font-size:10px;font-weight:700;color:var(--ink2)}
-.cal-day.future{background:#fbf6ea;color:#c4b294;border-style:dashed}
-.cal-day.today{border-color:var(--bronze);box-shadow:0 0 0 3px rgba(217,154,61,.25)}
-.cal-day.sel{background:var(--ink);color:#f7ead0;border-color:var(--ink)}
-.cal-day.sel .a{color:#e8c98f}
-.cal-day.h1{background:#f9ecd4}.cal-day.h2{background:#f3dcae}.cal-day.h3{background:#e9c47e}.cal-day.h4{background:#d99a3d;color:#fff}.cal-day.h4 .a{color:#fff}
-.cal-day.blank{background:transparent;border:none}
-/* insights */
-.insight-band{background:linear-gradient(135deg,#3a2410,#6b3f14);color:#f7ead0;border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
-.insight-band h2{color:#f6d47e;font-size:23px}
-.insight-band .lines{margin-top:12px;display:grid;gap:10px}
-.insight-line{display:flex;gap:11px;align-items:flex-start;font-size:15px;line-height:1.5}
-.insight-line svg{flex:none;width:20px;height:20px;stroke:#e9b64c;margin-top:2px}
-.insight-line b{color:#f6d47e}
-.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}
-.stat{background:rgba(247,234,208,.09);border:1px solid rgba(247,234,208,.22);border-radius:14px;padding:13px 12px}
-.stat b{font-family:Fraunces,serif;font-size:21px;display:block;color:#fdf6e7}
-.stat span{font-size:11px;color:#e8c98f;font-weight:600}
-/* fixed costs */
-.fixed-row{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line)}
-.fixed-row:last-child{border-bottom:none}
-.fixed-row .fm{flex:1}
-.fixed-row .fm b{font-size:15px;display:block}
-.fixed-row .fm span{font-size:12px;color:var(--ink3)}
-.toggle{width:52px;height:29px;border-radius:99px;border:none;background:#d9c8a8;position:relative;flex:none;transition:background .2s}
-.toggle::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:left .2s}
-.toggle.on{background:var(--sage)}
-.toggle.on::after{left:26px}
-/* guides */
-.guides{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.guide{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
-.chip{border:1.5px solid var(--line2);background:#fff;border-radius:999px;padding:9px 13px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px}
-.chip svg{width:17px;height:17px}
-.chip.on{background:var(--ink);color:#f7ead0;border-color:var(--ink)}
-.chip.on svg{stroke:#f0c96a}
-.qa-foot{display:flex;gap:10px;margin-top:18px;align-items:center;flex-wrap:wrap}
-#qaMsg{font-size:14px;font-weight:600;color:var(--sage)}
-.shake{animation:shake .3s}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-/* day strip */
-.strip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:thin}
-.day-card{flex:0 0 118px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:13px 12px;text-align:left;transition:border-color .15s,transform .15s}
-.day-card:hover{transform:translateY(-2px)}
-.day-card.on{border-color:var(--bronze);box-shadow:0 0 0 3px rgba(217,154,61,.25)}
-.day-card .d{font-size:12px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
-.day-card .amt{font-family:Fraunces,serif;font-size:21px;font-weight:700;margin-top:4px}
-.day-card .bar{height:6px;border-radius:99px;background:#f0e6cf;margin-top:9px;overflow:hidden}
-.day-card .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--terra));border-radius:99px}
-.day-card .n{font-size:11px;color:var(--ink3);margin-top:6px}
-/* ledger + categories split */
-.split{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:start}
-.day-group{padding:16px 18px 8px;border-bottom:1px solid var(--line)}
-.day-group:last-child{border-bottom:none}
-.day-group h3{font-size:16px;display:flex;justify-content:space-between;align-items:baseline}
-.day-group h3 span{font-family:Inter,sans-serif;font-size:14px;color:var(--ink2)}
-.exp-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px dashed var(--line)}
-.exp-row:first-of-type{border-top:none}
-.cat-ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
-.cat-ic svg{width:19px;height:19px;stroke:#fff}
-.exp-mid{flex:1;min-width:0}
-.exp-mid b{font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.exp-mid span{font-size:12px;color:var(--ink3)}
-.exp-amt{font-weight:800;font-size:15px;white-space:nowrap}
-.del{border:none;background:none;color:#b08a68;font-size:19px;line-height:1;padding:4px 6px;border-radius:8px}
-.del:hover{color:var(--rust);background:var(--redbg)}
-.empty{padding:26px 18px;text-align:center;color:var(--ink2)}
-.filter-bar{display:none;align-items:center;gap:10px;margin-bottom:12px;background:#f7ecd4;border:1px solid #e5cf9e;border-radius:12px;padding:9px 12px;font-size:14px;font-weight:600}
-.filter-bar.show{display:flex}
-.cat-row{padding:14px 18px;border-bottom:1px solid var(--line)}
-.cat-row:last-child{border-bottom:none}
-.cat-row .top{display:flex;align-items:center;gap:10px}
-.cat-row .top b{font-size:15px}
-@keyframes kb{from{transform:scale(1) translateX(0)}to{transform:scale(1.12) translateX(-12px)}}
-.hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,18,6,.05) 40%,rgba(30,18,6,.55))}
-.hero-text{position:absolute;left:22px;right:22px;bottom:18px;color:#fdf6e7}
-.hero-text h1{font-size:clamp(30px,6vw,46px);line-height:1.08;text-shadow:0 2px 14px rgba(0,0,0,.35)}
-.hero-text p{margin-top:6px;color:#f3e3c2;font-size:15px;max-width:560px}
-.ledger{margin-top:-34px;position:relative;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:22px;display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
-.ring-wrap{position:relative;width:132px;height:132px;flex:none}
-.ring-wrap svg{transform:rotate(-90deg)}
-.ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.ring-c b{font-family:Fraunces,serif;font-size:26px;line-height:1}
-.ring-c span{font-size:11px;color:var(--ink2);font-weight:600;margin-top:3px}
-.ledger h2{font-size:23px;line-height:1.25}
-.ledger .nums{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:10px}
-.ledger .nums div b{font-size:19px;display:block}
-.ledger .nums div span{font-size:12px;color:var(--ink2);font-weight:600}
-.budget-edit{margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.budget-edit input{width:110px;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;font-size:15px;font-weight:700;background:#fff}
-.linklike{background:none;border:none;color:var(--bronze);font-weight:700;font-size:13px;text-decoration:underline;text-underline-offset:3px}
-/* ---------- sections ---------- */
-section{margin-top:34px}
-.sec-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
-.sec-head h2{font-size:25px}
-.sec-head .hint{margin-left:auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
-.pad{padding:20px}
-.helper{color:var(--ink2);font-size:14px;margin-bottom:14px}
-/* quick add */
-.qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.qa-amount label,.qa-note label{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin-bottom:7px}
-.qa-amount input{width:100%;font-size:34px;font-weight:800;padding:10px 14px;border:2px solid var(--line2);border-radius:14px;background:#fff;color:var(--ink)}
-.qa-amount input:focus{outline:none;border-color:var(--bronze)}
-.quick-amounts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.quick-amounts button{border:1px solid var(--line2);background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px}
-.quick-amounts button:hover{border-color:var(--bronze);color:var(--bronze)}
-.qa-note input{width:100%;padding:12px 14px;border:2px solid var(--line2);border-radius:14px;font-size:15px;background:#fff}
-.qa-note input:focus{outline:none;border-color:var(--bronze)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.top-in{max-width:1080px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:12px}
-.logo{display:flex;align-items:center;gap:10px;font-family:Fraunces,serif;font-size:24px;font-weight:700}
-.logo .mark{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6d47e,#c98f3d 60%,#9c6a1d);display:flex;align-items:center;justify-content:center;color:#3a2408;font-size:22px;box-shadow:0 4px 10px rgba(169,122,53,.35)}
-.top-right{margin-left:auto;display:flex;align-items:center;gap:8px}
-.chip-btn{background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;color:var(--ink)}
-.chip-btn:hover{border-color:var(--bronze)}
-/* ---------- hero ---------- */
-.hero{position:relative;border-radius:0 0 26px 26px;overflow:hidden;margin:0 -18px}
-.hero img{width:100%;height:300px;object-fit:cover;animation:kb 26s ease-in-out infinite alternate}
+    <div class="hero-shade"></div>
+    <div class="hero-text">
+      <h1>Every rupee has a story.<br>Write it down.</h1>
+      <p>Prices are rising — households expect inflation near 10% over the next three months. The simplest counterweight is knowing exactly where yours go.</p>
+    </div>
+  </div>
+
+  <div class="ledger" id="ledgerCard">
+    <div class="ring-wrap">
+      <svg width="132" height="132" viewBox="0 0 132 132">
+        <circle cx="66" cy="66" r="56" fill="none" stroke="#f0e6cf" stroke-width="12"></circle>
+        <circle id="ringFg" cx="66" cy="66" r="56" fill="none" stroke="#c98f3d" stroke-width="12" stroke-linecap="round" stroke-dasharray="351.8" stroke-dashoffset="351.8"></circle>
+      </svg>
+      <div class="ring-c"><b id="ringPct">0%</b><span>of budget<br>used</span></div>
+    </div>
+    <div>
+      <h2 id="ledgerHead">December so far</h2>
+      <p class="muted small" id="ledgerLine">Loading your month…</p>
+      <div class="nums">
+        <div><b id="statSpent">₹0</b><span>spent this month</span></div>
+        <div><b id="statLeft">₹0</b><span>left to spend</span></div>
+        <div><b id="statDay">₹0</b><span>a day, for the days left</span></div>
+        <div><b id="statAvg">₹0</b><span>average day, so far</span></div>
+      </div>
+      <div class="budget-edit">
+        <label for="budgetInput" class="small muted" style="font-weight:700">Monthly budget</label>
+        <span style="font-weight:800">₹</span>
+        <input id="budgetInput" type="number" min="1000" step="500" value="15000" inputmode="numeric" aria-label="Monthly budget in rupees">
+        <button class="btn btn-bronze btn-sm" id="budgetSave" type="button">Save budget</button>
+        <span class="small muted" id="budgetMsg"></span>
+      </div>
+    </div>
+  </div>
+
+  <section class="qa-card card pad" id="quickAdd">
+    <div class="sec-head"><h2>Add a spend</h2><span class="hint small muted">Takes about 5 seconds</span></div>
+    <p class="helper">Log it the moment you pay — that is the whole trick. A chai counts. So does a ₹30 metro ticket.</p>
+    <div class="qa-grid">
+      <div class="qa-amount">
+        <label for="qaAmount">How much? (₹)</label>
+        <input id="qaAmount" type="number" min="1" step="1" placeholder="0" inputmode="decimal" aria-label="Amount in rupees">
+        <div class="quick-amounts" id="quickAmounts">
+          <button type="button" data-amt="20">₹20</button>
+          <button type="button" data-amt="50">₹50</button>
+          <button type="button" data-amt="100">₹100</button>
+          <button type="button" data-amt="500">₹500</button>
+        </div>
+      </div>
+      <div class="qa-note">
+        <label for="qaNote">What was it? (optional)</label>
+        <input id="qaNote" type="text" maxlength="60" placeholder="e.g. Lunch thali, metro ticket…" aria-label="Note">
+        <div class="chips" id="catChips" role="group" aria-label="Category"></div>
+      </div>
+    </div>
+    <div class="qa-foot">
+      <button class="btn btn-bronze" id="qaAdd" type="button">Add spend</button>
+      <span id="qaMsg" role="status"></span>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>The last 7 days</h2><span class="hint small muted">Tap a day to see only that day</span></div>
+    <p class="helper">Small days add up quietly. A ₹490 day feels like nothing — nine of them is ₹4,400.</p>
+    <div class="strip" id="dayStrip"></div>
+  </section>
+
+  <div class="split">
+    <section>
+      <div class="sec-head"><h2>Your ledger</h2><span class="hint small muted" id="ledgerCount"></span></div>
+      <div class="filter-bar" id="filterBar"><span id="filterText"></span><button class="linklike" id="filterClear" type="button">Show all days</button></div>
+      <div class="card" id="ledgerList"></div>
+    </section>
+    <section>
+      <div class="sec-head"><h2>Where it goes</h2><span class="hint small muted">vs your monthly guides</span></div>
+      <p class="helper">Guides are soft limits you set for yourself — not rules. Crossing one is a nudge, not a failure.</p>
+      <div class="card" id="catList"></div>
+    </section>
+  </div>
+
+  <section>
+    <div class="sec-head"><h2>December at a glance</h2><span class="hint small muted">Tap a day to filter the ledger</span></div>
+    <p class="helper">Darker squares mean bigger spending days. Blank days are days with nothing logged yet — future days are dashed.</p>
+    <div class="card pad"><div class="cal" id="calendar"></div></div>
+  </section>
+
+  <section>
+    <div class="insight-band">
+      <h2>What December is telling you</h2>
+      <div class="lines" id="insightLines"></div>
+      <div class="stat-grid">
+        <div class="stat"><b id="insTopCat">—</b><span>biggest category</span></div>
+        <div class="stat"><b id="insBigDay">—</b><span>biggest single day</span></div>
+        <div class="stat"><b id="insStreak">—</b><span>days logged in a row</span></div>
+        <div class="stat"><b id="insNoSpend">—</b><span>days with nothing logged</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Fixed costs</h2><span class="hint small muted">The bills that arrive every month</span></div>
+    <p class="helper">Rent, recharge, internet — the money that is spoken for before the month begins. Flip a switch when you have paid it; paid ones count in your month total.</p>
+    <div class="card" id="fixedList"></div>
+    <p class="small muted" style="margin-top:10px" id="fixedTotalLine"></p>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Six ideas that actually help</h2></div>
+    <div class="guides" id="guides"></div>
+  </section>
+
+  <section>
+    <figure class="flatlay">
+      <img src="spendkit-flatlay.webp" alt="A South Indian market stall at golden hour with vegetables, bananas and marigolds" onerror="this.style.display='none'">
+      <figcaption>Groceries are usually the quiet leak — small, frequent, and easy to forget. Logging them is the fix.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Your data, your call</h2></div>
+    <p class="helper">Everything lives only in this browser, on this device. No account, no cloud, no bank link.</p>
+    <div class="tools">
+      <button class="btn btn-bronze" id="copyBtn" type="button">Copy month summary</button>
+      <button class="btn btn-ghost" id="sampleBtn" type="button">Remove sample entries</button>
+      <button class="btn btn-ghost" id="eraseBtn" type="button">Erase everything</button>
+    </div>
+    <p class="small muted" id="eraseMsg" style="margin-top:10px"></p>
+  </section>
+
+  <footer class="foot">
+    <div><b>SpendKit</b> — a single-file app. Your entries never leave this browser.</div>
+    <div>Inflation note: Indian households expect inflation of about 10% over the next three months, per the RBI household survey reported 9 Dec 2026. Amounts here are your own entries; nothing is fetched from a bank.</div>
+    <div>Built as a daily practice app. Not financial advice — just a clearer view of your own money.</div>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= SpendKit — single-file daily expense tracker ================= */
+var KEY = "spendkit-v1";
+var CATS = [
+  {id:"food",      label:"Food",      budget:3000, color:"#c2703d", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 3v7a2 2 0 0 0 2 2h1v8M7 3v5M18 3c-2 0-3 2-3 5v3h3v8M18 3v18"/></svg>'},
+  {id:"groceries", label:"Groceries", budget:4000, color:"#7a8a3d", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.5 12h-11L5 8z"/><path d="M8 8a4 4 0 0 1 8 0"/></svg>'},
+  {id:"travel",    label:"Travel",    budget:1500, color:"#8a6d3b", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 12h18M7 21l1.5-4M17 21l-1.5-4"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg>'},
+  {id:"fun",       label:"Fun",       budget:1500, color:"#b0502e", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 10h4M3 14h4M17 10h4M17 14h4"/></svg>'},
+  {id:"bills",     label:"Bills",     budget:1500, color:"#6b5a8a", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3z"/><path d="M9 8h6M9 12h6"/></svg>'},
+  {id:"health",    label:"Health",    budget:1000, color:"#4a7a6b", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/><path d="M12 8v6M9 11h6"/></svg>'},
+  {id:"shopping",  label:"Shopping",  budget:2000, color:"#a34a6b", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>'},
+  {id:"other",     label:"Other",     budget:1000, color:"#8a7a5a", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>'}
+];
+var GUIDES = [
+  {t:"The 50 / 30 / 20 rule, simply", b:"Split your money three ways: <b>50% needs</b> (rent, food, travel), <b>30% wants</b> (eating out, fun), <b>20% savings</b>. On a ₹15,000 month that is ₹7,500 / ₹4,500 / ₹3,000. If savings is zero right now, start with 5% — the habit matters more than the size."},
+  {t:"Track every rupee for one week", b:"Do not change anything. Just log every spend for seven days. Most people find <b>₹500–₹1,000 they did not know they spent</b> — usually chai, snacks and small autos. Awareness comes first; cutting comes later."},
+  {t:"The ₹100 test", b:"Before any unplanned spend over ₹100, wait ten minutes. Still want it? Buy it. Half the time you will forget about it — and that is <b>₹100 saved without feeling deprived</b>."},
+  {t:"Audit your subscriptions", b:"List every app and service that takes money monthly — music, video, cloud, games. <b>Cancel one you have not used this week.</b> A ₹119 subscription you ignore costs ₹1,428 a year."},
+  {t:"Pay yourself first", b:"On the day money arrives, move your savings out first — even ₹500. What stays in the account is what you may spend. <b>Money left at month-end rarely gets saved; money moved on day one always does.</b>"},
+  {t:"Inflation is real — plan for it", b:"Households expect prices to rise about 10% over the next three months (RBI survey, Dec 2026). That means <b>your ₹15,000 buys less in March than it does today</b>. A written budget is the simplest counterweight."}
+];
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fmt(n){ return "₹" + Math.round(n).toLocaleString("en-IN"); }
+function pad2(n){ return (n<10?"0":"")+n; }
+function dateKey(d){ return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()); }
+function keyToDate(k){ var p=k.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+function daysAgo(n){ var d=new Date(); d.setDate(d.getDate()-n); d.setHours(0,0,0,0); return d; }
+function todayKey(){ return dateKey(new Date()); }
+function catById(id){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===id) return CATS[i]; return CATS[CATS.length-1]; }
+function monthName(m){ return ["January","February","March","April","May","June","July","August","September","October","November","December"][m]; }
+function dayName(d){ return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]; }
+
+/* ---------- seed data (sample month, clearly removable) ---------- */
+function seedState(){
+  var s = { budget:15000, samples:true, seenIntro:false, coachDone:false,
+    expenses:[], fixed:[
+      {id:"f1", label:"Room rent", amt:5500, due:"1st of the month", paid:true, sample:true},
+      {id:"f2", label:"Mobile recharge", amt:299, due:"3rd of the month", paid:true, sample:true},
+      {id:"f3", label:"Internet", amt:499, due:"5th of the month", paid:true, sample:true},
+      {id:"f4", label:"Music app", amt:119, due:"9th of the month", paid:false, sample:true}
+    ]};
+  var raw = [
+    [8,"groceries","Vegetables — KR Market",420],[8,"food","Lunch thali",120],[8,"travel","Bus to BTM",40],
+    [7,"food","Chai + bun",60],[7,"fun","Movie ticket",199],[7,"travel","Auto to MG Road",80],
+    [6,"groceries","Weekly vegetables",350],[6,"food","Biryani with friends",150],[6,"travel","Bus",40],
+    [5,"bills","Electricity bill",499],[5,"food","Dosa + filter coffee",90],
+    [4,"shopping","T-shirt",799],[4,"food","Dinner with friends",180],
+    [3,"travel","Bus + metro",120],[3,"food","Sunday lunch out",200],[3,"groceries","Fruits + milk",260],
+    [2,"food","Chai + snacks",75],[2,"fun","Board-games cafe",149],
+    [1,"groceries","Rice + dal",310],[1,"travel","Metro",60],[1,"food","Lunch",130],
+    [0,"food","Morning chai",45],[0,"travel","Metro to interview",30]
+  ];
+  for(var i=0;i<raw.length;i++){
+    s.expenses.push({id:"e"+(i+1), date:dateKey(daysAgo(raw[i][0])), cat:raw[i][1], note:raw[i][2], amt:raw[i][3], sample:true});
+  }
+  return s;
+}
+var state;
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){ var p = JSON.parse(raw); if(p && Array.isArray(p.expenses) && Array.isArray(p.fixed) && typeof p.budget==="number") { state=p; return; } }
+  }catch(e){}
+  state = seedState();
+  save();
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+load(); /* state must exist before the intro/coach code below runs */
+
+/* ---------- computed totals ---------- */
+function monthOf(k){ return k.slice(0,7); }
+function thisMonthKey(){ var n=new Date(); return n.getFullYear()+"-"+pad2(n.getMonth()+1); }
+function monthExpenses(){ var mk=thisMonthKey(); return state.expenses.filter(function(e){ return monthOf(e.date)===mk; }); }
+function varSpent(){ return monthExpenses().reduce(function(a,e){ return a+e.amt; },0); }
+function fixedPaid(){ return state.fixed.reduce(function(a,f){ return a+(f.paid?f.amt:0); },0); }
+function fixedTotal(){ return state.fixed.reduce(function(a,f){ return a+f.amt; },0); }
+function monthSpent(){ return varSpent()+fixedPaid(); }
+function daysInMonth(){ var n=new Date(); return new Date(n.getFullYear(), n.getMonth()+1, 0).getDate(); }
+function dayOfMonth(){ return new Date().getDate(); }
+function daysLeft(){ return daysInMonth()-dayOfMonth()+1; }
+function catSpent(id){ return monthExpenses().filter(function(e){ return e.cat===id; }).reduce(function(a,e){ return a+e.amt; },0); }
+function dayTotal(k){ return state.expenses.filter(function(e){ return e.date===k; }).reduce(function(a,e){ return a+e.amt; },0); }
+function dayCount(k){ return state.expenses.filter(function(e){ return e.date===k; }).length; }
+function streak(){
+  var n=0, d=new Date();
+  while(true){ var k=dateKey(d); if(dayCount(k)>0){ n++; d.setDate(d.getDate()-1); } else break; }
+  return n;
+}
+function noSpendDays(){
+  var n=0; for(var i=1;i<=dayOfMonth();i++){ var d=new Date(); d.setDate(i); if(dayCount(dateKey(d))===0) n++; }
+  return n;
+}
+
+/* ---------- toast ---------- */
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove("show"); },2600);
+}
+
+/* ---------- renderers ---------- */
+var selCat="food", filterDay=null;
+function renderHeader(){
+  var n=new Date();
+  $("datePill").textContent = dayName(n)+" "+n.getDate()+" "+monthName(n.getMonth()).slice(0,3)+" "+n.getFullYear();
+}
+function renderLedger(){
+  var spent=monthSpent(), b=state.budget, left=b-spent;
+  var pct = b>0 ? Math.min(100, Math.round(spent/b*100)) : 0;
+  var C=2*Math.PI*56;
+  var ring=$("ringFg");
+  ring.style.strokeDashoffset = String(C*(1-pct/100));
+  ring.style.stroke = pct>=100 ? "#9c4522" : (pct>=85 ? "#bf5a2c" : "#c98f3d");
+  $("ringPct").textContent = pct+"%";
+  $("ledgerHead").textContent = monthName(new Date().getMonth())+" so far";
+  var avg = dayOfMonth()>0 ? Math.round(varSpent()/dayOfMonth()) : 0;
+  var perDay = daysLeft()>0 ? Math.max(0, Math.round(left/daysLeft())) : 0;
+  $("ledgerLine").textContent = left>=0
+    ? "You have "+fmt(left)+" left for the "+daysLeft()+" days remaining — about "+fmt(perDay)+" a day."
+    : "You are "+fmt(-left)+" over budget with "+daysLeft()+" days still to go.";
+  $("statSpent").textContent = fmt(spent);
+  $("statLeft").textContent = fmt(Math.max(0,left));
+  $("statDay").textContent = fmt(perDay);
+  $("statAvg").textContent = fmt(avg);
+  $("budgetInput").value = state.budget;
+}
+function renderChips(){
+  var box=$("catChips"); box.innerHTML="";
+  CATS.forEach(function(c){
+    var b=document.createElement("button");
+    b.type="button"; b.className="chip"+(c.id===selCat?" on":"");
+    b.innerHTML = '<span style="width:20px;height:20px;border-radius:7px;background:'+c.color+';display:inline-flex;align-items:center;justify-content:center">'+c.icon+'</span>'+esc(c.label);
+    b.onclick=function(){ selCat=c.id; renderChips(); };
+    box.appendChild(b);
+  });
+}
+function renderStrip(){
+  var box=$("dayStrip"); box.innerHTML="";
+  var max=0, days=[];
+  for(var i=6;i>=0;i--){ var k=dateKey(daysAgo(i)); var t=dayTotal(k); days.push({k:k,t:t,n:dayCount(k)}); if(t>max) max=t; }
+  days.forEach(function(d){
+    var dt=keyToDate(d.k);
+    var b=document.createElement("button");
+    b.type="button"; b.className="day-card"+(filterDay===d.k?" on":"");
+    b.innerHTML='<div class="d">'+dayName(dt)+' '+dt.getDate()+' '+monthName(dt.getMonth()).slice(0,3)+'</div>'
+      +'<div class="amt">'+fmt(d.t)+'</div>'
+      +'<div class="bar"><i style="width:'+(max>0?Math.round(d.t/max*100):0)+'%"></i></div>'
+      +'<div class="n">'+(d.n===0?"nothing logged":d.n+(d.n===1?" spend":" spends"))+'</div>';
+    b.onclick=function(){ filterDay = (filterDay===d.k)? null : d.k; renderAll(); };
+    box.appendChild(b);
+  });
+}
+function renderLedgerList(){
+  var list=$("ledgerList");
+  var exps = monthExpenses().slice().sort(function(a,b){ return b.date.localeCompare(a.date); });
+  if(filterDay){ exps = exps.filter(function(e){ return e.date===filterDay; }); }
+  var fb=$("filterBar");
+  if(filterDay){
+    var dt=keyToDate(filterDay);
+    $("filterText").textContent="Showing "+dayName(dt)+" "+dt.getDate()+" "+monthName(dt.getMonth())+" — "+fmt(dayTotal(filterDay))+" across "+dayCount(filterDay)+" spends.";
+    fb.classList.add("show");
+  } else fb.classList.remove("show");
+  $("ledgerCount").textContent = exps.length+" spends · "+fmt(exps.reduce(function(a,e){return a+e.amt;},0))+" shown";
+  if(exps.length===0){
+    list.innerHTML='<div class="empty"><b>Nothing here yet.</b><br>Add your first spend above — even a ₹20 chai counts.</div>';
+    return;
+  }
+  var groups={}, order=[];
+  exps.forEach(function(e){ if(!groups[e.date]){ groups[e.date]=[]; order.push(e.date); } groups[e.date].push(e); });
+  var html="";
+  order.forEach(function(k){
+    var dt=keyToDate(k);
+    var tot=groups[k].reduce(function(a,e){return a+e.amt;},0);
+    html+='<div class="day-group"><h3>'+dayName(dt)+' '+dt.getDate()+' '+monthName(dt.getMonth())+'<span>'+fmt(tot)+'</span></h3>';
+    groups[k].forEach(function(e){
+      var c=catById(e.cat);
+      html+='<div class="exp-row"><span class="cat-ic" style="background:'+c.color+'">'+c.icon+'</span>'
+        +'<div class="exp-mid"><b>'+esc(e.note||c.label)+'</b><span>'+esc(c.label)+(e.sample?" · sample":"")+'</span></div>'
+        +'<span class="exp-amt">'+fmt(e.amt)+'</span>'
+        +'<button class="del" type="button" data-del="'+e.id+'" aria-label="Delete this spend">×</button></div>';
+    });
+    html+='</div>';
+  });
+  list.innerHTML=html;
+  var dels=list.querySelectorAll("[data-del]");
+  for(var i=0;i<dels.length;i++){
+    dels[i].onclick=function(){
+      var id=this.getAttribute("data-del");
+      state.expenses=state.expenses.filter(function(e){ return e.id!==id; });
+      save(); renderAll(); toast("Spend deleted.");
+    };
+  }
+}
+function renderCats(){
+  var box=$("catList"); var html="";
+  CATS.forEach(function(c){
+    var s=catSpent(c.id), g=c.budget;
+    var pct = g>0 ? Math.round(s/g*100) : 0;
+    var over = s>g;
+    html+='<div class="cat-row"><div class="top"><span class="cat-ic" style="background:'+c.color+'">'+c.icon+'</span><b>'+esc(c.label)+'</b><span class="amt">'+fmt(s)+'</span></div>'
+      +'<div class="cat-bar"><i class="'+(over?"over":"")+'" style="width:'+Math.min(100,pct)+'%"></i></div>'
+      +'<div class="sub"><span>'+(over? "Over guide by "+fmt(s-g) : fmt(Math.max(0,g-s))+" left of "+fmt(g)+" guide")+'</span><span>'+pct+'% of guide</span></div></div>';
+  });
+  box.innerHTML=html;
+}
+function renderCalendar(){
+  var box=$("calendar"); var n=new Date();
+  var y=n.getFullYear(), m=n.getMonth(), dim=daysInMonth(), first=new Date(y,m,1).getDay();
+  var html="";
+  ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(function(w){ html+='<div class="wd">'+w+'</div>'; });
+  for(var i=0;i<first;i++) html+='<div class="cal-day blank"></div>';
+  var max=0; for(var d=1;d<=dim;d++){ var t=dayTotal(dateKey(new Date(y,m,d))); if(t>max) max=t; }
+  for(var d=1;d<=dim;d++){
+    var k=dateKey(new Date(y,m,d)), t=dayTotal(k), future = d>dayOfMonth();
+    var cls="cal-day"+(future?" future":"")+(d===dayOfMonth()?" today":"")+(filterDay===k?" sel":"");
+    if(!future && t>0){
+      var r=t/(max||1);
+      cls += r>=0.85?" h4":(r>=0.5?" h3":(r>=0.25?" h2":" h1"));
+    }
+    html+='<button type="button" class="'+cls+'" data-day="'+k+'">'+d+(t>0?'<span class="a">'+fmt(t)+'</span>':(future?"":'<span class="a">—</span>'))+'</button>';
+  }
+  box.innerHTML=html;
+  var btns=box.querySelectorAll("[data-day]");
+  for(var j=0;j<btns.length;j++){
+    btns[j].onclick=function(){
+      var k=this.getAttribute("data-day");
+      filterDay = (filterDay===k)? null : k; renderAll();
+      var el=$("ledgerList"); if(el && el.scrollIntoView) { try{ el.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){} }
+    };
+  }
+}
+function renderInsights(){
+  var lines=[];
+  var top=null, topAmt=0;
+  CATS.forEach(function(c){ var s=catSpent(c.id); if(s>topAmt){ topAmt=s; top=c; } });
+  var bigDay=null, bigAmt=0;
+  for(var i=0;i<dayOfMonth();i++){ var k=dateKey(daysAgo(i)); var t=dayTotal(k); if(t>bigAmt){ bigAmt=t; bigDay=k; } }
+  var avg = dayOfMonth()>0 ? Math.round(varSpent()/dayOfMonth()) : 0;
+  var varBudget = state.budget - fixedTotal();
+  var proj = avg*daysInMonth();
+  var gap = proj - Math.max(0,varBudget);
+  var check='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+  if(top) lines.push(check+"<span><b>"+esc(top.label)+"</b> is your biggest category at <b>"+fmt(topAmt)+"</b> — about "+Math.round(topAmt/(varSpent()||1)*100)+"% of everything you have spent day to day.</span>");
+  if(bigDay){
+    var dt=keyToDate(bigDay);
+    lines.push(check+"<span>Your biggest day was <b>"+dayName(dt)+" "+dt.getDate()+" "+monthName(dt.getMonth())+"</b> at <b>"+fmt(bigAmt)+"</b>. One big day is normal — three in a row is the pattern to watch.</span>");
+  }
+  if(gap>0){
+    lines.push(check+"<span>At <b>"+fmt(avg)+" a day</b>, your day-to-day spending is heading for about <b>"+fmt(proj)+"</b> by the 31st — roughly <b>"+fmt(gap)+" more</b> than the "+fmt(Math.max(0,varBudget))+" left after fixed costs. Trimming "+fmt(Math.ceil(gap/daysLeft()/10)*10)+" a day closes most of the gap.</span>");
+  } else {
+    lines.push(check+"<span>At <b>"+fmt(avg)+" a day</b>, your day-to-day spending is heading for about <b>"+fmt(proj)+"</b> by the 31st — inside the "+fmt(Math.max(0,varBudget))+" left after fixed costs. Keep it up.</span>");
+  }
+  var unp = state.fixed.filter(function(f){ return !f.paid; });
+  if(unp.length>0) lines.push(check+"<span><b>"+unp.map(function(f){ return esc(f.label)+" ("+fmt(f.amt)+")"; }).join(", ")+"</b> still to pay this month. Mark them paid as they go out so your total stays honest.</span>");
+  else lines.push(check+"<span>Every fixed cost is marked paid. Your month total is now just the day-to-day spends on top.</span>");
+  $("insightLines").innerHTML = lines.map(function(l){ return '<div class="insight-line">'+l+'</div>'; }).join("");
+  $("insTopCat").textContent = top ? top.label+" · "+fmt(topAmt) : "—";
+  $("insBigDay").textContent = bigDay ? fmt(bigAmt) : "—";
+  $("insStreak").textContent = streak()+" days";
+  $("insNoSpend").textContent = String(noSpendDays());
+}
+function renderFixed(){
+  var box=$("fixedList"); var html="";
+  state.fixed.forEach(function(f){
+    html+='<div class="fixed-row"><span class="cat-ic" style="background:#8a6d3b"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3z"/><path d="M9 8h6M9 12h6"/></svg></span>'
+      +'<div class="fm"><b>'+esc(f.label)+'</b><span>Due '+esc(f.due)+(f.sample?" · sample":"")+'</span></div>'
+      +'<b>'+fmt(f.amt)+'</b>'
+      +'<button class="toggle'+(f.paid?" on":"")+'" type="button" data-fixed="'+f.id+'" aria-label="Mark '+esc(f.label)+' as '+(f.paid?"unpaid":"paid")+'" aria-pressed="'+f.paid+'"></button></div>';
+  });
+  box.innerHTML=html;
+  var ts=box.querySelectorAll("[data-fixed]");
+  for(var i=0;i<ts.length;i++){
+    ts[i].onclick=function(){
+      var id=this.getAttribute("data-fixed");
+      for(var j=0;j<state.fixed.length;j++) if(state.fixed[j].id===id) state.fixed[j].paid=!state.fixed[j].paid;
+      save(); renderAll(); toast("Fixed cost updated.");
+    };
+  }
+  $("fixedTotalLine").textContent = "Fixed costs total "+fmt(fixedTotal())+" a month · "+fmt(fixedPaid())+" paid so far · "+fmt(fixedTotal()-fixedPaid())+" still to pay.";
+}
+function renderGuides(){
+  $("guides").innerHTML = GUIDES.map(function(g,i){
+    return '<div class="guide"><div class="n">Idea '+(i+1)+'</div><h3>'+esc(g.t)+'</h3><p>'+g.b+'</p></div>';
+  }).join("");
+}
+function renderAll(){
+  renderHeader(); renderLedger(); renderChips(); renderStrip(); renderLedgerList(); renderCats(); renderCalendar(); renderInsights(); renderFixed();
+}
+
+/* ---------- actions ---------- */
+function addSpend(){
+  var amtEl=$("qaAmount"), amt=Math.round(parseFloat(amtEl.value));
+  var msg=$("qaMsg");
+  if(!amt || amt<=0 || isNaN(amt)){
+    amtEl.classList.remove("shake"); void amtEl.offsetWidth; amtEl.classList.add("shake");
+    msg.textContent="Enter an amount first — even ₹20 counts."; msg.style.color="#9c4522";
+    amtEl.focus(); return;
+  }
+  var note=$("qaNote").value.trim() || catById(selCat).label;
+  var id="u"+Date.now().toString(36)+Math.floor(Math.random()*1000);
+  state.expenses.push({id:id, date:todayKey(), cat:selCat, note:note, amt:amt, sample:false});
+  save();
+  amtEl.value=""; $("qaNote").value="";
+  msg.textContent="Added "+fmt(amt)+" to "+catById(selCat).label+". Nice — logged in seconds.";
+  msg.style.color="#5f7a4b";
+  renderAll(); toast("Added "+fmt(amt)+" · "+catById(selCat).label);
+}
+$("qaAdd").addEventListener("click", addSpend);
+$("qaAmount").addEventListener("keydown", function(e){ if(e.key==="Enter") addSpend(); });
+$("qaNote").addEventListener("keydown", function(e){ if(e.key==="Enter") addSpend(); });
+$("quickAmounts").addEventListener("click", function(e){
+  var b=e.target.closest("[data-amt]"); if(!b) return;
+  $("qaAmount").value=b.getAttribute("data-amt");
+  $("qaAmount").focus();
+});
+$("filterClear").addEventListener("click", function(){ filterDay=null; renderAll(); });
+$("budgetSave").addEventListener("click", function(){
+  var v=Math.round(parseFloat($("budgetInput").value));
+  if(!v || v<1000 || isNaN(v)){ $("budgetMsg").textContent="Enter at least ₹1,000."; return; }
+  state.budget=v; save(); renderAll();
+  $("budgetMsg").textContent="Saved.";
+  setTimeout(function(){ $("budgetMsg").textContent=""; },2000);
+  toast("Monthly budget set to "+fmt(v)+".");
+});
+$("copyBtn").addEventListener("click", function(){
+  var lines=[];
+  var n=new Date();
+  lines.push("SpendKit — "+monthName(n.getMonth())+" "+n.getFullYear()+" summary");
+  lines.push("Budget: "+fmt(state.budget)+" · Spent: "+fmt(monthSpent())+" · Left: "+fmt(Math.max(0,state.budget-monthSpent())));
+  lines.push("Day-to-day: "+fmt(varSpent())+" · Fixed costs paid: "+fmt(fixedPaid())+" of "+fmt(fixedTotal()));
+  CATS.forEach(function(c){ var s=catSpent(c.id); if(s>0) lines.push("- "+c.label+": "+fmt(s)); });
+  lines.push("Daily average: "+fmt(Math.round(varSpent()/Math.max(1,dayOfMonth())))+" · Logging streak: "+streak()+" days");
+  var text=lines.join("\n");
+  function done(){ toast("Month summary copied."); }
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, function(){ fallback(); }); }
+  else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta);
+    ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ toast("Copy did not work — select the text manually."); }
+    document.body.removeChild(ta);
+  }
+});
+$("sampleBtn").addEventListener("click", function(){
+  var before=state.expenses.length+state.fixed.length;
+  state.expenses=state.expenses.filter(function(e){ return !e.sample; });
+  state.fixed=state.fixed.filter(function(f){ return !f.sample; });
+  state.samples=false; save(); renderAll();
+  toast(before-(state.expenses.length+state.fixed.length) > 0 ? "Sample entries removed. Your own entries are untouched." : "No sample entries left to remove.");
+});
+var eraseArm=false, eraseTimer=null;
+$("eraseBtn").addEventListener("click", function(){
+  if(!eraseArm){
+    eraseArm=true; $("eraseBtn").textContent="Tap again to erase everything";
+    $("eraseMsg").textContent="This deletes every spend, fixed cost and setting on this device. There is no undo.";
+    eraseTimer=setTimeout(function(){ eraseArm=false; $("eraseBtn").textContent="Erase everything"; $("eraseMsg").textContent=""; },4000);
+    return;
+  }
+  clearTimeout(eraseTimer); eraseArm=false;
+  try{ localStorage.removeItem(KEY); }catch(e){}
+  state=seedState(); state.seenIntro=true; state.coachDone=true; save();
+  $("eraseBtn").textContent="Erase everything"; $("eraseMsg").textContent="Erased. Fresh sample month loaded — remove the samples whenever you like.";
+  renderAll(); toast("Everything erased. Fresh start loaded.");
+});
+
+/* ---------- intro + coach ---------- */
+function hideIntro(){ var i=$("intro"); if(i) i.classList.add("hide"); }
+(function intro(){
+  var quick = state.seenIntro;
+  var dur = quick ? 1000 : 3600;
+  setTimeout(function(){ hideIntro(); state.seenIntro=true; save(); maybeCoach(); }, dur);
+  $("introSkip").addEventListener("click", function(){ hideIntro(); state.seenIntro=true; save(); maybeCoach(); });
+})();
+var COACH=[
+  {t:"Log a spend in 5 seconds", x:"Type the amount, tap a category, add a word or two — done. No accounts, no bank link, nothing leaves your phone."},
+  {t:"Watch the month, not just today", x:"The ring shows how much of your budget is gone. The calendar shows which days were expensive. Patterns beat willpower."},
+  {t:"Fixed costs count too", x:"Rent and recharges are already spoken for. Flip them to paid as they go out, and the app keeps your real total honest."}
+];
+var coachStep=0;
+function maybeCoach(){
+  if(state.coachDone) return;
+  coachStep=0; showCoachStep();
+  $("coach").classList.add("show");
+}
+function showCoachStep(){
+  var dots=document.querySelectorAll(".coach-dots i");
+  for(var i=0;i<dots.length;i++) dots[i].classList.toggle("on", i===coachStep);
+  $("coachTitle").textContent=COACH[coachStep].t;
+  $("coachText").textContent=COACH[coachStep].x;
+  $("coachNext").textContent = coachStep===COACH.length-1 ? "Start tracking" : "Next";
+}
+$("coachNext").addEventListener("click", function(){
+  if(coachStep<COACH.length-1){ coachStep++; showCoachStep(); }
+  else { state.coachDone=true; save(); $("coach").classList.remove("show"); }
+});
+$("coachSkip").addEventListener("click", function(){ state.coachDone=true; save(); $("coach").classList.remove("show"); });
+$("tourBtn").addEventListener("click", function(){ coachStep=0; showCoachStep(); $("coach").classList.add("show"); });
+
+/* ---------- boot ---------- */
+load();
+renderAll();
+renderGuides();
+</script>
+</body>
+</html>
