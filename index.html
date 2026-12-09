@@ -63,6 +63,50 @@ a{color:var(--bronze)}
 .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
 /* ---------- header ---------- */
 header.top{position:sticky;top:0;z-index:60;background:rgba(246,239,226,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  for(var i=0;i<first;i++) html+='<div class="cal-day blank"></div>';
+  var max=0; for(var d=1;d<=dim;d++){ var t=dayTotal(dateKey(new Date(y,m,d))); if(t>max) max=t; }
+  for(var d=1;d<=dim;d++){
+    var k=dateKey(new Date(y,m,d)), t=dayTotal(k), future = d>dayOfMonth();
+    var cls="cal-day"+(future?" future":"")+(d===dayOfMonth()?" today":"")+(filterDay===k?" sel":"");
+    if(!future && t>0){
+      var r=t/(max||1);
+      cls += r>=0.85?" h4":(r>=0.5?" h3":(r>=0.25?" h2":" h1"));
+    }
+    html+='<button type="button" class="'+cls+'" data-day="'+k+'">'+d+(t>0?'<span class="a">'+fmt(t)+'</span>':(future?"":'<span class="a">—</span>'))+'</button>';
+  }
+  box.innerHTML=html;
+  var btns=box.querySelectorAll("[data-day]");
+  for(var j=0;j<btns.length;j++){
+    btns[j].onclick=function(){
+      var k=this.getAttribute("data-day");
+      filterDay = (filterDay===k)? null : k; renderAll();
+      var el=$("ledgerList"); if(el && el.scrollIntoView) { try{ el.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){} }
+    };
+  }
+}
+function renderInsights(){
+  var lines=[];
+  var top=null, topAmt=0;
+  CATS.forEach(function(c){ var s=catSpent(c.id); if(s>topAmt){ topAmt=s; top=c; } });
+  var bigDay=null, bigAmt=0;
+  for(var i=0;i<dayOfMonth();i++){ var k=dateKey(daysAgo(i)); var t=dayTotal(k); if(t>bigAmt){ bigAmt=t; bigDay=k; } }
+  var avg = dayOfMonth()>0 ? Math.round(varSpent()/dayOfMonth()) : 0;
+  var varBudget = state.budget - fixedTotal();
+  var proj = avg*daysInMonth();
+  var gap = proj - Math.max(0,varBudget);
+  var check='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+  if(top) lines.push(check+"<span><b>"+esc(top.label)+"</b> is your biggest category at <b>"+fmt(topAmt)+"</b> — about "+Math.round(topAmt/(varSpent()||1)*100)+"% of everything you have spent day to day.</span>");
+  if(bigDay){
+    var dt=keyToDate(bigDay);
+    lines.push(check+"<span>Your biggest day was <b>"+dayName(dt)+" "+dt.getDate()+" "+monthName(dt.getMonth())+"</b> at <b>"+fmt(bigAmt)+"</b>. One big day is normal — three in a row is the pattern to watch.</span>");
+  }
+  if(gap>0){
+    lines.push(check+"<span>At <b>"+fmt(avg)+" a day</b>, your day-to-day spending is heading for about <b>"+fmt(proj)+"</b> by the 31st — roughly <b>"+fmt(gap)+" more</b> than the "+fmt(Math.max(0,varBudget))+" left after fixed costs. Trimming "+fmt(Math.ceil(gap/daysLeft()/10)*10)+" a day closes most of the gap.</span>");
+  } else {
+    lines.push(check+"<span>At <b>"+fmt(avg)+" a day</b>, your day-to-day spending is heading for about <b>"+fmt(proj)+"</b> by the 31st — inside the "+fmt(Math.max(0,varBudget))+" left after fixed costs. Keep it up.</span>");
+  }
+  var unp = state.fixed.filter(function(f){ return !f.paid; });
+  if(unp.length>0) lines.push(check+"<span><b>"+unp.map(function(f){ return esc(f.label)+" ("+fmt(f.amt)+")"; }).join(", ")+"</b> still to pay this month. Mark them paid as they go out so your total stays honest.</span>");
 }
 function renderLedgerList(){
   var list=$("ledgerList");
