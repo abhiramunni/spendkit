@@ -63,6 +63,57 @@ a{color:var(--bronze)}
 .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
 /* ---------- header ---------- */
 header.top{position:sticky;top:0;z-index:60;background:rgba(246,239,226,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+$("qaAmount").addEventListener("keydown", function(e){ if(e.key==="Enter") addSpend(); });
+$("qaNote").addEventListener("keydown", function(e){ if(e.key==="Enter") addSpend(); });
+$("quickAmounts").addEventListener("click", function(e){
+  var b=e.target.closest("[data-amt]"); if(!b) return;
+  $("qaAmount").value=b.getAttribute("data-amt");
+  $("qaAmount").focus();
+});
+$("filterClear").addEventListener("click", function(){ filterDay=null; renderAll(); });
+$("budgetSave").addEventListener("click", function(){
+  var v=Math.round(parseFloat($("budgetInput").value));
+  if(!v || v<1000 || isNaN(v)){ $("budgetMsg").textContent="Enter at least ₹1,000."; return; }
+  state.budget=v; save(); renderAll();
+  $("budgetMsg").textContent="Saved.";
+  setTimeout(function(){ $("budgetMsg").textContent=""; },2000);
+  toast("Monthly budget set to "+fmt(v)+".");
+});
+$("copyBtn").addEventListener("click", function(){
+  var lines=[];
+  var n=new Date();
+  lines.push("SpendKit — "+monthName(n.getMonth())+" "+n.getFullYear()+" summary");
+  lines.push("Budget: "+fmt(state.budget)+" · Spent: "+fmt(monthSpent())+" · Left: "+fmt(Math.max(0,state.budget-monthSpent())));
+  lines.push("Day-to-day: "+fmt(varSpent())+" · Fixed costs paid: "+fmt(fixedPaid())+" of "+fmt(fixedTotal()));
+  CATS.forEach(function(c){ var s=catSpent(c.id); if(s>0) lines.push("- "+c.label+": "+fmt(s)); });
+  lines.push("Daily average: "+fmt(Math.round(varSpent()/Math.max(1,dayOfMonth())))+" · Logging streak: "+streak()+" days");
+  var text=lines.join("\n");
+  function done(){ toast("Month summary copied."); }
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, function(){ fallback(); }); }
+  else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta);
+    ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ toast("Copy did not work — select the text manually."); }
+    document.body.removeChild(ta);
+  }
+});
+$("sampleBtn").addEventListener("click", function(){
+  var before=state.expenses.length+state.fixed.length;
+  state.expenses=state.expenses.filter(function(e){ return !e.sample; });
+  state.fixed=state.fixed.filter(function(f){ return !f.sample; });
+  state.samples=false; save(); renderAll();
+  toast(before-(state.expenses.length+state.fixed.length) > 0 ? "Sample entries removed. Your own entries are untouched." : "No sample entries left to remove.");
+});
+var eraseArm=false, eraseTimer=null;
+$("eraseBtn").addEventListener("click", function(){
+  if(!eraseArm){
+    eraseArm=true; $("eraseBtn").textContent="Tap again to erase everything";
+    $("eraseMsg").textContent="This deletes every spend, fixed cost and setting on this device. There is no undo.";
+    eraseTimer=setTimeout(function(){ eraseArm=false; $("eraseBtn").textContent="Erase everything"; $("eraseMsg").textContent=""; },4000);
+    return;
+  }
+  clearTimeout(eraseTimer); eraseArm=false;
+  try{ localStorage.removeItem(KEY); }catch(e){}
   else lines.push(check+"<span>Every fixed cost is marked paid. Your month total is now just the day-to-day spends on top.</span>");
   $("insightLines").innerHTML = lines.map(function(l){ return '<div class="insight-line">'+l+'</div>'; }).join("");
   $("insTopCat").textContent = top ? top.label+" · "+fmt(topAmt) : "—";
