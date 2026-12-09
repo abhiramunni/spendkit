@@ -63,6 +63,69 @@ a{color:var(--bronze)}
 .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
 /* ---------- header ---------- */
 header.top{position:sticky;top:0;z-index:60;background:rgba(246,239,226,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+      <span id="qaMsg" role="status"></span>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>The last 7 days</h2><span class="hint small muted">Tap a day to see only that day</span></div>
+    <p class="helper">Small days add up quietly. A ₹490 day feels like nothing — nine of them is ₹4,400.</p>
+    <div class="strip" id="dayStrip"></div>
+  </section>
+
+  <div class="split">
+    <section>
+      <div class="sec-head"><h2>Your ledger</h2><span class="hint small muted" id="ledgerCount"></span></div>
+      <div class="filter-bar" id="filterBar"><span id="filterText"></span><button class="linklike" id="filterClear" type="button">Show all days</button></div>
+      <div class="card" id="ledgerList"></div>
+    </section>
+    <section>
+      <div class="sec-head"><h2>Where it goes</h2><span class="hint small muted">vs your monthly guides</span></div>
+      <p class="helper">Guides are soft limits you set for yourself — not rules. Crossing one is a nudge, not a failure.</p>
+      <div class="card" id="catList"></div>
+    </section>
+  </div>
+
+  <section>
+    <div class="sec-head"><h2>December at a glance</h2><span class="hint small muted">Tap a day to filter the ledger</span></div>
+    <p class="helper">Darker squares mean bigger spending days. Blank days are days with nothing logged yet — future days are dashed.</p>
+    <div class="card pad"><div class="cal" id="calendar"></div></div>
+  </section>
+
+  <section>
+    <div class="insight-band">
+      <h2>What December is telling you</h2>
+      <div class="lines" id="insightLines"></div>
+      <div class="stat-grid">
+        <div class="stat"><b id="insTopCat">—</b><span>biggest category</span></div>
+        <div class="stat"><b id="insBigDay">—</b><span>biggest single day</span></div>
+        <div class="stat"><b id="insStreak">—</b><span>days logged in a row</span></div>
+        <div class="stat"><b id="insNoSpend">—</b><span>days with nothing logged</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Fixed costs</h2><span class="hint small muted">The bills that arrive every month</span></div>
+    <p class="helper">Rent, recharge, internet — the money that is spoken for before the month begins. Flip a switch when you have paid it; paid ones count in your month total.</p>
+    <div class="card" id="fixedList"></div>
+    <p class="small muted" style="margin-top:10px" id="fixedTotalLine"></p>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Six ideas that actually help</h2></div>
+    <div class="guides" id="guides"></div>
+  </section>
+
+  <section>
+    <figure class="flatlay">
+      <img src="spendkit-flatlay.webp" alt="A South Indian market stall at golden hour with vegetables, bananas and marigolds" onerror="this.style.display='none'">
+      <figcaption>Groceries are usually the quiet leak — small, frequent, and easy to forget. Logging them is the fix.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Your data, your call</h2></div>
     <div class="hero-shade"></div>
     <div class="hero-text">
       <h1>Every rupee has a story.<br>Write it down.</h1>
