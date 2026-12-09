@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpendKit — Your Money, Day by Day</title>
+<meta name="description" content="A simple daily expense tracker. Log every rupee in seconds, see where the month is going, and finish December inside your budget.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --paper:#f6efe2; --paper2:#fffaf0; --card:#fffdf7; --ink:#2b1d12; --ink2:#6f5638; --ink3:#9a7f5e;
+  --line:#e7dac2; --line2:#d9c8a8; --bronze:#a97a35; --amber:#d99a3d; --gold:#e9b64c;
+  --terra:#bf5a2c; --rust:#9c4522; --sage:#5f7a4b; --sagebg:#eef2e4; --redbg:#fbeadd; --shadow:0 10px 30px rgba(43,29,18,.10);
+  --r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.55;
+  background-image:radial-gradient(rgba(169,122,53,.06) 1px,transparent 1px);background-size:22px 22px;}
+h1,h2,h3,.serif{font-family:Fraunces,Georgia,serif}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+img{display:block;max-width:100%}
+a{color:var(--bronze)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px 80px}
+.muted{color:var(--ink2)} .small{font-size:13px} .tiny{font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.02em}
+.pill-amber{background:#f7e8c8;color:#7a5410}.pill-green{background:var(--sagebg);color:#43582f}.pill-red{background:var(--redbg);color:var(--rust)}
+.pill-ghost{background:#f1e7d2;color:var(--ink2)}
+/* ---------- intro ---------- */
+#intro{position:fixed;inset:0;z-index:200;background:linear-gradient(160deg,#241708,#3a2410 55%,#6b3f14);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f7ead0;text-align:center;transition:opacity .6s ease,visibility .6s;overflow:hidden}
+#intro.hide{opacity:0;visibility:hidden}
+#intro .coin{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6d47e,#d99a3d 55%,#9c6a1d);display:flex;align-items:center;justify-content:center;font-family:Fraunces,serif;font-size:52px;font-weight:700;color:#3a2408;box-shadow:0 0 0 6px rgba(233,182,76,.25),0 18px 40px rgba(0,0,0,.45);animation:coinIn .9s cubic-bezier(.2,.9,.3,1.4) both,coinFloat 3.2s ease-in-out 1s infinite}
+@keyframes coinIn{from{transform:scale(.3) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+@keyframes coinFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+#intro h1{font-size:clamp(44px,9vw,72px);font-weight:700;letter-spacing:.01em;margin-top:22px;animation:rise .8s .35s both}
