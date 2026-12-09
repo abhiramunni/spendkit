@@ -63,6 +63,33 @@ a{color:var(--bronze)}
 .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
 /* ---------- header ---------- */
 header.top{position:sticky;top:0;z-index:60;background:rgba(246,239,226,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  {id:"other",     label:"Other",     budget:1000, color:"#8a7a5a", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>'}
+];
+var GUIDES = [
+  {t:"The 50 / 30 / 20 rule, simply", b:"Split your money three ways: <b>50% needs</b> (rent, food, travel), <b>30% wants</b> (eating out, fun), <b>20% savings</b>. On a ₹15,000 month that is ₹7,500 / ₹4,500 / ₹3,000. If savings is zero right now, start with 5% — the habit matters more than the size."},
+  {t:"Track every rupee for one week", b:"Do not change anything. Just log every spend for seven days. Most people find <b>₹500–₹1,000 they did not know they spent</b> — usually chai, snacks and small autos. Awareness comes first; cutting comes later."},
+  {t:"The ₹100 test", b:"Before any unplanned spend over ₹100, wait ten minutes. Still want it? Buy it. Half the time you will forget about it — and that is <b>₹100 saved without feeling deprived</b>."},
+  {t:"Audit your subscriptions", b:"List every app and service that takes money monthly — music, video, cloud, games. <b>Cancel one you have not used this week.</b> A ₹119 subscription you ignore costs ₹1,428 a year."},
+  {t:"Pay yourself first", b:"On the day money arrives, move your savings out first — even ₹500. What stays in the account is what you may spend. <b>Money left at month-end rarely gets saved; money moved on day one always does.</b>"},
+  {t:"Inflation is real — plan for it", b:"Households expect prices to rise about 10% over the next three months (RBI survey, Dec 2026). That means <b>your ₹15,000 buys less in March than it does today</b>. A written budget is the simplest counterweight."}
+];
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fmt(n){ return "₹" + Math.round(n).toLocaleString("en-IN"); }
+function pad2(n){ return (n<10?"0":"")+n; }
+function dateKey(d){ return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()); }
+function keyToDate(k){ var p=k.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+function daysAgo(n){ var d=new Date(); d.setDate(d.getDate()-n); d.setHours(0,0,0,0); return d; }
+function todayKey(){ return dateKey(new Date()); }
+function catById(id){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===id) return CATS[i]; return CATS[CATS.length-1]; }
+function monthName(m){ return ["January","February","March","April","May","June","July","August","September","October","November","December"][m]; }
+function dayName(d){ return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]; }
+
+/* ---------- seed data (sample month, clearly removable) ---------- */
+function seedState(){
+  var s = { budget:15000, samples:true, seenIntro:false, coachDone:false,
+    expenses:[], fixed:[
+      {id:"f1", label:"Room rent", amt:5500, due:"1st of the month", paid:true, sample:true},
     <p class="helper">Everything lives only in this browser, on this device. No account, no cloud, no bank link.</p>
     <div class="tools">
       <button class="btn btn-bronze" id="copyBtn" type="button">Copy month summary</button>
