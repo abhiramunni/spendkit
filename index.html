@@ -63,6 +63,62 @@ a{color:var(--bronze)}
 .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
 /* ---------- header ---------- */
 header.top{position:sticky;top:0;z-index:60;background:rgba(246,239,226,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+    <div class="hero-shade"></div>
+    <div class="hero-text">
+      <h1>Every rupee has a story.<br>Write it down.</h1>
+      <p>Prices are rising — households expect inflation near 10% over the next three months. The simplest counterweight is knowing exactly where yours go.</p>
+    </div>
+  </div>
+
+  <div class="ledger" id="ledgerCard">
+    <div class="ring-wrap">
+      <svg width="132" height="132" viewBox="0 0 132 132">
+        <circle cx="66" cy="66" r="56" fill="none" stroke="#f0e6cf" stroke-width="12"></circle>
+        <circle id="ringFg" cx="66" cy="66" r="56" fill="none" stroke="#c98f3d" stroke-width="12" stroke-linecap="round" stroke-dasharray="351.8" stroke-dashoffset="351.8"></circle>
+      </svg>
+      <div class="ring-c"><b id="ringPct">0%</b><span>of budget<br>used</span></div>
+    </div>
+    <div>
+      <h2 id="ledgerHead">December so far</h2>
+      <p class="muted small" id="ledgerLine">Loading your month…</p>
+      <div class="nums">
+        <div><b id="statSpent">₹0</b><span>spent this month</span></div>
+        <div><b id="statLeft">₹0</b><span>left to spend</span></div>
+        <div><b id="statDay">₹0</b><span>a day, for the days left</span></div>
+        <div><b id="statAvg">₹0</b><span>average day, so far</span></div>
+      </div>
+      <div class="budget-edit">
+        <label for="budgetInput" class="small muted" style="font-weight:700">Monthly budget</label>
+        <span style="font-weight:800">₹</span>
+        <input id="budgetInput" type="number" min="1000" step="500" value="15000" inputmode="numeric" aria-label="Monthly budget in rupees">
+        <button class="btn btn-bronze btn-sm" id="budgetSave" type="button">Save budget</button>
+        <span class="small muted" id="budgetMsg"></span>
+      </div>
+    </div>
+  </div>
+
+  <section class="qa-card card pad" id="quickAdd">
+    <div class="sec-head"><h2>Add a spend</h2><span class="hint small muted">Takes about 5 seconds</span></div>
+    <p class="helper">Log it the moment you pay — that is the whole trick. A chai counts. So does a ₹30 metro ticket.</p>
+    <div class="qa-grid">
+      <div class="qa-amount">
+        <label for="qaAmount">How much? (₹)</label>
+        <input id="qaAmount" type="number" min="1" step="1" placeholder="0" inputmode="decimal" aria-label="Amount in rupees">
+        <div class="quick-amounts" id="quickAmounts">
+          <button type="button" data-amt="20">₹20</button>
+          <button type="button" data-amt="50">₹50</button>
+          <button type="button" data-amt="100">₹100</button>
+          <button type="button" data-amt="500">₹500</button>
+        </div>
+      </div>
+      <div class="qa-note">
+        <label for="qaNote">What was it? (optional)</label>
+        <input id="qaNote" type="text" maxlength="60" placeholder="e.g. Lunch thali, metro ticket…" aria-label="Note">
+        <div class="chips" id="catChips" role="group" aria-label="Category"></div>
+      </div>
+    </div>
+    <div class="qa-foot">
+      <button class="btn btn-bronze" id="qaAdd" type="button">Add spend</button>
 .guide .n{font-family:Fraunces,serif;font-size:15px;font-weight:700;color:var(--bronze)}
 .guide h3{font-size:18px;margin:5px 0 7px}
 .guide p{font-size:14px;color:var(--ink2)}
