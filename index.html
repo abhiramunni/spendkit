@@ -63,6 +63,36 @@ a{color:var(--bronze)}
 .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
 /* ---------- header ---------- */
 header.top{position:sticky;top:0;z-index:60;background:rgba(246,239,226,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+    <p class="helper">Everything lives only in this browser, on this device. No account, no cloud, no bank link.</p>
+    <div class="tools">
+      <button class="btn btn-bronze" id="copyBtn" type="button">Copy month summary</button>
+      <button class="btn btn-ghost" id="sampleBtn" type="button">Remove sample entries</button>
+      <button class="btn btn-ghost" id="eraseBtn" type="button">Erase everything</button>
+    </div>
+    <p class="small muted" id="eraseMsg" style="margin-top:10px"></p>
+  </section>
+
+  <footer class="foot">
+    <div><b>SpendKit</b> — a single-file app. Your entries never leave this browser.</div>
+    <div>Inflation note: Indian households expect inflation of about 10% over the next three months, per the RBI household survey reported 9 Dec 2026. Amounts here are your own entries; nothing is fetched from a bank.</div>
+    <div>Built as a daily practice app. Not financial advice — just a clearer view of your own money.</div>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= SpendKit — single-file daily expense tracker ================= */
+var KEY = "spendkit-v1";
+var CATS = [
+  {id:"food",      label:"Food",      budget:3000, color:"#c2703d", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 3v7a2 2 0 0 0 2 2h1v8M7 3v5M18 3c-2 0-3 2-3 5v3h3v8M18 3v18"/></svg>'},
+  {id:"groceries", label:"Groceries", budget:4000, color:"#7a8a3d", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.5 12h-11L5 8z"/><path d="M8 8a4 4 0 0 1 8 0"/></svg>'},
+  {id:"travel",    label:"Travel",    budget:1500, color:"#8a6d3b", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 12h18M7 21l1.5-4M17 21l-1.5-4"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg>'},
+  {id:"fun",       label:"Fun",       budget:1500, color:"#b0502e", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 10h4M3 14h4M17 10h4M17 14h4"/></svg>'},
+  {id:"bills",     label:"Bills",     budget:1500, color:"#6b5a8a", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3z"/><path d="M9 8h6M9 12h6"/></svg>'},
+  {id:"health",    label:"Health",    budget:1000, color:"#4a7a6b", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/><path d="M12 8v6M9 11h6"/></svg>'},
+  {id:"shopping",  label:"Shopping",  budget:2000, color:"#a34a6b", icon:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>'},
       <span id="qaMsg" role="status"></span>
     </div>
   </section>
